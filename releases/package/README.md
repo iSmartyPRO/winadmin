@@ -1,96 +1,96 @@
-# WinAdmin v1.0.5 — быстрый запуск
+# WinAdmin v1.0.5 - Quick Start
 
-Self-contained пакет для **Windows Server 2019** (и новее), **x64**.  
-.NET на сервере **устанавливать не нужно** — runtime уже внутри папки.
+Self-contained package for **Windows Server 2019** (and later), **x64**.  
+You **do not need to install** .NET on the server because the runtime is already inside the folder.
 
-## Содержимое
+## Contents
 
-| Файл / папка | Назначение |
+| File / folder | Purpose |
 |---|---|
-| `WinAdmin.exe` | Основное приложение (API + веб-интерфейс) |
-| `wwwroot/` | Собранный фронтенд |
-| `install-service.ps1` | Установка как службы Windows |
-| `download-release.ps1` | Скачать релиз с GitHub |
-| `update-release.ps1` | Обновить установку с GitHub |
-| `web.config` | Для размещения под IIS (опционально) |
-| `docs/` | Справка: журналы, безопасность, **установка с GitHub** |
+| `WinAdmin.exe` | Main application (API + web interface) |
+| `wwwroot/` | Built frontend |
+| `install-service.ps1` | Install as a Windows service |
+| `download-release.ps1` | Download a release from GitHub |
+| `update-release.ps1` | Update the installation from GitHub |
+| `web.config` | IIS hosting support (optional) |
+| `docs/` | Help: logs, security, **GitHub installation** |
 
-После первого запуска рядом появятся:
+After the first start, these files appear next to the application:
 
-- `WinAdmin.db` — база (ключи, пользователи, аудит), если путь не задан отдельно
-- `bootstrap-key.txt` — одноразовый admin API-ключ (если ключей ещё не было)
+- `WinAdmin.db` - database (keys, users, audit), unless a separate path is configured
+- `bootstrap-key.txt` - one-time admin API key, if no keys existed yet
 
 ---
 
-## 1. Перенос на сервер
+## 1. Copy to the Server
 
-1. Скопируйте **всю папку** `v1.0.0` на целевой сервер, например:
+1. Copy the **entire** `v1.0.0` folder to the target server, for example:
    ```
    C:\apps\WinAdmin\
    ```
-2. Убедитесь, что на сервере **Windows x64** (не 32-bit).
+2. Make sure the server is running **Windows x64** (not 32-bit).
 
-Установка с GitHub без ручного скачивания ZIP: см. **`docs/github-releases.md`**.
+For GitHub installation without manually downloading the ZIP, see **`docs/github-releases.md`**.
 
 ---
 
-## 2. Быстрый старт (консоль)
+## 2. Quick Start (console)
 
-Откройте **PowerShell от имени администратора**:
+Open **PowerShell as Administrator**:
 
 ```powershell
 cd C:\apps\WinAdmin
 .\WinAdmin.exe --urls http://0.0.0.0:8080
 ```
 
-Откройте в браузере: **http://<имя-сервера>:8080**
+Open in a browser: **http://<server-name>:8080**
 
-Проверка здоровья:
+Health check:
 
 ```powershell
 Invoke-RestMethod http://localhost:8080/health
 ```
 
-Остановка: `Ctrl + C` в окне консоли.
+Stop with `Ctrl + C` in the console window.
 
-> **Права администратора** нужны для чтения журнала Security («Авторизация») и для
-> управления службами/питанием. Без них часть функций вернёт 403 или ошибку доступа.
+> **Administrator rights** are required to read the Security log ("Authorization") and to
+> manage services/power. Without them, some features return 403 or an access error.
 
 ---
 
-## 3. Первый вход
+## 3. First Sign-In
 
-При первом запуске пользователей ещё нет. Создайте администратора (в **новом** окне
-PowerShell, пока приложение работает):
+On the first start there are no users yet. Create an administrator in a **new**
+PowerShell window while the application is running:
 
 ```powershell
 cd C:\apps\WinAdmin
-.\WinAdmin.exe user add --login admin --password "ВашНадёжныйПароль" --scopes admin
+.\WinAdmin.exe user add --login admin --password "YourStrongPassword" --scopes admin
 ```
 
-Затем войдите в веб-интерфейс: логин `admin`, ваш пароль.
+Then sign in to the web interface with login `admin` and your password.
 
-Альтернатива — API-ключ из `bootstrap-key.txt` (scope `admin`).  
-**Удалите файл** после копирования ключа.
+Alternatively, use the API key from `bootstrap-key.txt` (scope `admin`).  
+**Delete the file** after copying the key.
 
 ---
 
-## 4. Запуск как службы Windows (рекомендуется)
+## 4. Run as a Windows Service (recommended)
 
-В PowerShell **от имени администратора**, из папки установки:
+In **PowerShell as Administrator**, from the installation folder:
 
 ```powershell
 cd C:\apps\WinAdmin
 .\install-service.ps1 -Port 8080
 ```
 
-Скрипт:
+The script:
 
-- создаёт службу `WinAdmin` с автозапуском;
-- открывает порт в брандмауэре;
-- задаёт `WinAdmin__DatabasePath` → `C:\ProgramData\WinAdmin\WinAdmin.db`.
+- creates the `WinAdmin` service with automatic startup;
+- opens the port in Windows Firewall;
+- sets `WinAdmin__DatabasePath` -> `C:\ProgramData\WinAdmin\WinAdmin.db`.
 
-Управление службой:
+Manage the service:
 
 ```powershell
 Start-Service WinAdmin
@@ -98,14 +98,14 @@ Stop-Service WinAdmin
 Get-Service WinAdmin
 ```
 
-Удаление службы:
+Delete the service:
 
 ```powershell
 Stop-Service WinAdmin
 sc.exe delete WinAdmin
 ```
 
-### Ручная установка службы (без скрипта)
+### Manual Service Installation (without the script)
 
 ```powershell
 sc.exe create WinAdmin binPath="C:\apps\WinAdmin\WinAdmin.exe --urls http://0.0.0.0:8080" start= auto
@@ -114,7 +114,7 @@ sc.exe start WinAdmin
 
 ---
 
-## 5. Брандмауэр (если не использовали install-service.ps1)
+## 5. Firewall (if you did not use install-service.ps1)
 
 ```powershell
 New-NetFirewallRule -DisplayName "WinAdmin HTTP 8080" `
@@ -123,84 +123,84 @@ New-NetFirewallRule -DisplayName "WinAdmin HTTP 8080" `
 
 ---
 
-## 6. Постоянные настройки (рекомендуется)
+## 6. Persistent Settings (recommended)
 
-Задайте **до** первого запуска или через переменные окружения машины:
+Set these **before** the first start, or through machine environment variables:
 
 ```powershell
-# База данных (чтобы не лежала в папке приложения)
+# Database (so it is not stored in the application folder)
 [Environment]::SetEnvironmentVariable("WinAdmin__DatabasePath", "C:\ProgramData\WinAdmin\WinAdmin.db", "Machine")
 
-# JWT-секрет (иначе сессии сбросятся при каждом перезапуске)
-[Environment]::SetEnvironmentVariable("WinAdmin__Jwt__Secret", "<случайная-длинная-строка-base64>", "Machine")
+# JWT secret (otherwise sessions reset on every restart)
+[Environment]::SetEnvironmentVariable("WinAdmin__Jwt__Secret", "<random-long-base64-string>", "Machine")
 ```
 
-После изменения переменных **перезапустите** приложение или службу.
+After changing variables, **restart** the application or service.
 
 ---
 
-## 7. Журнал Security (раздел «Авторизация»)
+## 7. Security Log ("Authorization" Section)
 
-По умолчанию журнал Security — **20 МБ**, старые записи быстро перезаписываются.
-Для истории за дни увеличьте размер (от имени администратора):
+By default, the Security log is **20 MB**, so old records are overwritten quickly.
+To keep multiple days of history, increase the size as Administrator:
 
 ```powershell
-# 512 МБ — рекомендуемый минимум для сервера
+# 512 MB - recommended minimum for a server
 wevtutil sl Security /ms:536870912
 
-# проверка
+# verify
 wevtutil gl Security | findstr /i maxSize
 ```
 
-Подробнее: `docs/event-logs.md`
+More details: `docs/event-logs.md`
 
 ---
 
-## 8. Размещение под IIS (опционально)
+## 8. Host under IIS (optional)
 
-Для IIS нужен **ASP.NET Core Hosting Bundle** на сервере (~25 МБ).  
-Self-contained exe можно запускать **без IIS** — это проще для Server 2019.
+IIS requires the **ASP.NET Core Hosting Bundle** on the server (~25 MB).  
+The self-contained exe can run **without IIS**, which is simpler for Server 2019.
 
-Если всё же IIS:
+If you still use IIS:
 
-1. Установите [Hosting Bundle](https://dotnet.microsoft.com/download/dotnet/10.0) для .NET 10.
-2. Скопируйте папку в `C:\inetpub\WinAdmin`.
-3. Настройте сайт на `web.config` из этой папки (in-process).
-4. Пул приложения — **No Managed Code**, учётная запись с правами локального администратора.
+1. Install the [Hosting Bundle](https://dotnet.microsoft.com/download/dotnet/10.0) for .NET 10.
+2. Copy the folder to `C:\inetpub\WinAdmin`.
+3. Configure the site with `web.config` from this folder (in-process).
+4. Use an application pool with **No Managed Code** and an account with local administrator rights.
 
-Полная инструкция: `docs/deploy-iis.md` (в репозитории исходников).
+Full instructions: `docs/deploy-iis.md` (in the source repository).
 
 ---
 
-## 9. CLI: управление пользователями
+## 9. CLI: User Management
 
 ```powershell
 .\WinAdmin.exe user add --login operator --password "..." --scopes "system.read,services.read"
 .\WinAdmin.exe user list
-.\WinAdmin.exe user set-password --login admin --password "новый"
+.\WinAdmin.exe user set-password --login admin --password "new"
 ```
 
 ---
 
-## 10. Устранение неполадок
+## 10. Troubleshooting
 
-| Симптом | Решение |
+| Symptom | Solution |
 |---|---|
-| 403 в «Авторизация» | Запуск от имени администратора |
-| Мало событий за «30 дней» | Увеличить размер журнала Security (п. 7) |
-| 401 при входе | Создать пользователя (`user add`) |
-| Порт занят | Сменить порт: `--urls http://0.0.0.0:9090` |
-| Сессии сбрасываются | Задать `WinAdmin__Jwt__Secret` |
-| Не открывается с другой машины | Брандмауэр (п. 5), `0.0.0.0` в `--urls` |
+| 403 in "Authorization" | Run as Administrator |
+| Few events for "30 days" | Increase the Security log size (section 7) |
+| 401 on sign-in | Create a user (`user add`) |
+| Port is busy | Change the port: `--urls http://0.0.0.0:9090` |
+| Sessions reset | Set `WinAdmin__Jwt__Secret` |
+| Cannot open from another machine | Firewall (section 5), `0.0.0.0` in `--urls` |
 
-Swagger API: `http://<сервер>:8080/swagger`
+Swagger API: `http://<server>:8080/swagger`
 
 ---
 
-## Системные требования
+## System Requirements
 
-- Windows Server 2019 / 2022 / 2025 или Windows 10/11 **x64**
-- ~150 МБ на диске для приложения
-- Права локального администратора — для полного функционала
+- Windows Server 2019 / 2022 / 2025 or Windows 10/11 **x64**
+- ~150 MB of disk space for the application
+- Local administrator rights for full functionality
 
-Версия: **1.0.0** · Сборка: self-contained `win-x64` · .NET 10
+Version: **1.0.0** / Build: self-contained `win-x64` / .NET 10

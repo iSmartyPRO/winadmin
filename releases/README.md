@@ -1,13 +1,13 @@
-# Сборка и установка релизов
+# Building and Installing Releases
 
-## На конечном компьютере (Server 2019+)
+## On the Target Computer (Server 2019+)
 
-Готовый ZIP: **https://github.com/iSmartyPRO/winadmin/releases**
+Release ZIP: **https://github.com/iSmartyPRO/winadmin/releases**
 
-Подробная инструкция со скриптами и блоками copy-paste:  
+Detailed instructions with scripts and copy-paste blocks:  
 **[package/docs/github-releases.md](package/docs/github-releases.md)**
 
-### Быстрая установка (PowerShell от администратора)
+### Quick Install (PowerShell as Administrator)
 
 ```powershell
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -19,7 +19,7 @@ Invoke-WebRequest "$base/install-from-github.ps1" -OutFile "$dir\install-from-gi
 & "$dir\install-from-github.ps1" -Port 8080
 ```
 
-### Обновление (если скрипты уже в `C:\apps\WinAdmin\`)
+### Update (if the scripts are already in `C:\apps\WinAdmin\`)
 
 ```powershell
 cd C:\apps\WinAdmin
@@ -28,31 +28,31 @@ cd C:\apps\WinAdmin
 
 ---
 
-## Скрипты
+## Scripts
 
-| Скрипт | Где | Назначение |
+| Script | Location | Purpose |
 |---|---|---|
-| `download-release.ps1` | `releases/` + в ZIP | Скачать и распаковать с GitHub |
-| `install-from-github.ps1` | `releases/` + в ZIP | Скачать + установить службу |
-| `update-release.ps1` | `releases/` + в ZIP | Обновить установку |
-| `install-service.ps1` | `releases/` + в ZIP | Только служба Windows |
-| `build.ps1` | `releases/` | Сборка пакета (разработчик) |
-| `install.ps1` | `releases/` | Установка под IIS |
+| `download-release.ps1` | `releases/` + in the ZIP | Download and extract from GitHub |
+| `install-from-github.ps1` | `releases/` + in the ZIP | Download and install the service |
+| `update-release.ps1` | `releases/` + in the ZIP | Update an existing installation |
+| `install-service.ps1` | `releases/` + in the ZIP | Windows service only |
+| `build.ps1` | `releases/` | Build the package (developer) |
+| `install.ps1` | `releases/` | Install under IIS |
 
 ---
 
-## Публикация нового релиза (разработчик)
+## Publishing a New Release (developer)
 
-Готовый пакет **не хранится в git** (~150–180 МБ). Публикуется через GitHub Actions:
+The built package is **not stored in git** (~150-180 MB). It is published through GitHub Actions:
 
 ```powershell
 git tag v1.0.1
 git push origin v1.0.1
 ```
 
-Через несколько минут ZIP появится на https://github.com/iSmartyPRO/winadmin/releases
+After a few minutes, the ZIP will appear at https://github.com/iSmartyPRO/winadmin/releases
 
-### Собрать локально
+### Build Locally
 
 ```powershell
 .\releases\build.ps1
@@ -61,13 +61,13 @@ git push origin v1.0.1
 
 `build.ps1`:
 
-1. Собирает фронтенд (`npm run build` → `wwwroot`)
-2. Публикует backend self-contained (`win-x64`)
-3. Копирует документацию и скрипты из `releases/package/` и `releases/*.ps1`
+1. Builds the frontend (`npm run build` -> `wwwroot`)
+2. Publishes the backend as self-contained (`win-x64`)
+3. Copies documentation and scripts from `releases/package/` and `releases/*.ps1`
 
-## Требования для сборки
+## Build Requirements
 
 - .NET 10 SDK
 - Node.js
 
-На целевой машине **ничего ставить не нужно** — пакет self-contained.
+The target machine **does not need anything installed** because the package is self-contained.
