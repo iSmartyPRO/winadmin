@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Card, Tag, Typography } from 'antd'
 import { HddOutlined, UsbOutlined, CloudServerOutlined } from '@ant-design/icons'
 import type { DiskVolume } from '../api/types'
@@ -12,8 +13,9 @@ function volumeIcon(type: string) {
   return <HddOutlined />
 }
 
-/** Карточка тома «как в проводнике»: буква, метка, полоса заполнения. */
+/** Explorer-style volume card with drive letter, label, and usage bar. */
 export default function DiskCard({ volume }: { volume: DiskVolume }) {
+  const { t } = useTranslation('pages')
   const title = volume.label ? `${volume.label} (${volume.drive})` : volume.drive
   return (
     <Card variant="borderless" className="sp-glass" styles={{ body: { padding: 16 } }}>
@@ -30,10 +32,10 @@ export default function DiskCard({ volume }: { volume: DiskVolume }) {
       <UsageBar percent={volume.usedPercent} />
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 10 }}>
         <Text type="secondary" style={{ fontSize: 12 }}>
-          Свободно <b style={{ color: '#e6edf3' }}>{formatBytes(volume.freeBytes)}</b>
+          {t('disks.free')} <b style={{ color: '#e6edf3' }}>{formatBytes(volume.freeBytes)}</b>
         </Text>
         <Text type="secondary" style={{ fontSize: 12 }}>
-          Всего {formatBytes(volume.totalBytes)}
+          {t('disks.total')} {formatBytes(volume.totalBytes)}
         </Text>
       </div>
     </Card>

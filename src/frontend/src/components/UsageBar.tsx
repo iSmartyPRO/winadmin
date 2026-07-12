@@ -1,6 +1,6 @@
 import { usageColor } from '../utils/format'
 
-/** Тонкая цветная полоса заполнения (как в проводнике Windows). */
+/** Thin colored usage bar, similar to Windows Explorer. */
 export default function UsageBar({ percent, height = 8 }: { percent: number; height?: number }) {
   const color = usageColor(percent)
   return (

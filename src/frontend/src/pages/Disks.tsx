@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Card, Col, Row, Skeleton, Tag, Typography, Empty } from 'antd'
 import { HddOutlined } from '@ant-design/icons'
 import { api } from '../api/client'
@@ -9,15 +10,16 @@ import { formatBytes } from '../utils/format'
 const { Text } = Typography
 
 export default function Disks() {
+  const { t } = useTranslation('pages')
   const { data: disks, loading, refresh } = useApi(api.disks)
 
   return (
     <>
-      <PageHeader title="Диски и разделы" subtitle="Физические диски и логические тома" onRefresh={refresh} loading={loading} />
+      <PageHeader title={t('disks.title')} subtitle={t('disks.subtitle')} onRefresh={refresh} loading={loading} />
       {loading && !disks ? (
         <Skeleton active paragraph={{ rows: 6 }} />
       ) : !disks?.length ? (
-        <Empty description="Диски не найдены" />
+        <Empty description={t('disks.empty')} />
       ) : (
         disks.map((disk, i) => (
           <Card
@@ -36,7 +38,7 @@ export default function Disks() {
             }
           >
             {disk.volumes.length === 0 ? (
-              <Text type="secondary">Нет смонтированных томов (служебные разделы)</Text>
+              <Text type="secondary">{t('disks.noMountedVolumes')}</Text>
             ) : (
               <Row gutter={[16, 16]}>
                 {disk.volumes.map((v) => (

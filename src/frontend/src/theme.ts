@@ -1,6 +1,6 @@
 ﻿import { theme, type ThemeConfig } from 'antd'
 
-// Премиальная тёмная тема: глубокий фон, акцентный индиго, мягкие скругления.
+// Premium dark theme with a deep background, indigo accent, and soft radii.
 export const WinAdminTheme: ThemeConfig = {
   algorithm: theme.darkAlgorithm,
   token: {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App, Button, Card, Empty, Form, Input, List, Popconfirm, Space, Tag, Typography } from 'antd'
 import { DeleteOutlined, PlusOutlined, UserDeleteOutlined } from '@ant-design/icons'
 import { api } from '../api/client'
@@ -8,6 +9,8 @@ import PageHeader from '../components/PageHeader'
 const { Text, Paragraph } = Typography
 
 export default function Settings() {
+  const { t } = useTranslation('pages')
+  const { t: tc } = useTranslation('common')
   const { message } = App.useApp()
   const [excluded, setExcluded] = useState<ExcludedUserDto[]>([])
   const [loading, setLoading] = useState(true)
@@ -19,11 +22,11 @@ export default function Settings() {
     try {
       setExcluded(await api.settings.excludedUsers())
     } catch {
-      message.error('Не удалось загрузить список исключений')
+      message.error(t('settings.loadFailed'))
     } finally {
       setLoading(false)
     }
-  }, [message])
+  }, [message, t])
 
   useEffect(() => {
     load()
@@ -33,11 +36,11 @@ export default function Settings() {
     setAdding(true)
     try {
       await api.settings.addExcludedUser(values.userName)
-      message.success('Учётная запись добавлена в исключения')
+      message.success(t('settings.added'))
       form.resetFields()
       load()
     } catch (e: any) {
-      message.error(e?.response?.data?.message ?? 'Не удалось добавить')
+      message.error(e?.response?.data?.message ?? t('settings.addFailed'))
     } finally {
       setAdding(false)
     }
@@ -46,18 +49,18 @@ export default function Settings() {
   const handleRemove = async (item: ExcludedUserDto) => {
     try {
       await api.settings.removeExcludedUser(item.id)
-      message.success('Удалено из исключений')
+      message.success(t('settings.removed'))
       load()
     } catch {
-      message.error('Не удалось удалить')
+      message.error(t('settings.removeFailed'))
     }
   }
 
   return (
     <div>
       <PageHeader
-        title="Настройки"
-        subtitle="Учётные записи, скрываемые из журналов событий"
+        title={t('settings.title')}
+        subtitle={t('settings.subtitle')}
         onRefresh={load}
         loading={loading}
       />
@@ -66,35 +69,33 @@ export default function Settings() {
         title={
           <Space>
             <UserDeleteOutlined />
-            <span>Исключённые учётные записи</span>
+            <span>{t('settings.excludedUsers')}</span>
           </Space>
         }
         style={{ maxWidth: 720 }}
       >
         <Paragraph type="secondary" style={{ marginTop: 0 }}>
-          Эти учётные записи полностью скрываются из всех журналов Windows (например
-          служебные или технические аккаунты вроде <Text code>superadmin</Text>, за которыми
-          не нужно наблюдать). Фильтр применяется на сервере, сравнение регистронезависимое и
-          учитывает как короткое имя, так и вариант <Text code>DOMAIN\имя</Text>.
+          {t('settings.descriptionPrefix')} <Text code>superadmin</Text>, {t('settings.descriptionMiddle')}{' '}
+          <Text code>{t('settings.domainNameExample')}</Text> {t('settings.descriptionSuffix')}
         </Paragraph>
 
         <Form form={form} layout="inline" onFinish={handleAdd} style={{ marginBottom: 20 }}>
           <Form.Item
             name="userName"
-            rules={[{ required: true, message: 'Укажите имя учётной записи' }]}
+            rules={[{ required: true, message: t('settings.userNameRequired') }]}
             style={{ flex: 1, marginInlineEnd: 8 }}
           >
-            <Input placeholder="Имя учётной записи, например superadmin" allowClear />
+            <Input placeholder={t('settings.userNamePlaceholder')} allowClear />
           </Form.Item>
           <Form.Item style={{ marginInlineEnd: 0 }}>
             <Button type="primary" htmlType="submit" icon={<PlusOutlined />} loading={adding}>
-              Добавить
+              {tc('actions.add')}
             </Button>
           </Form.Item>
         </Form>
 
         {excluded.length === 0 ? (
-          <Empty description="Список исключений пуст" image={Empty.PRESENTED_IMAGE_SIMPLE} />
+          <Empty description={t('settings.empty')} image={Empty.PRESENTED_IMAGE_SIMPLE} />
         ) : (
           <List
             loading={loading}
@@ -104,10 +105,10 @@ export default function Settings() {
                 actions={[
                   <Popconfirm
                     key="del"
-                    title="Убрать из исключений?"
-                    description="Записи этой учётной записи снова начнут показываться в журналах."
-                    okText="Убрать"
-                    cancelText="Отмена"
+                    title={t('settings.confirmRemove')}
+                    description={t('settings.removeDescription')}
+                    okText={t('settings.remove')}
+                    cancelText={tc('actions.cancel')}
                     onConfirm={() => handleRemove(item)}
                   >
                     <Button size="small" danger icon={<DeleteOutlined />} />
@@ -117,7 +118,7 @@ export default function Settings() {
                 <Space>
                   <Tag color="volcano">{item.userName}</Tag>
                   <Text type="secondary" style={{ fontSize: 12 }}>
-                    добавлено {new Date(item.createdAt).toLocaleDateString('ru')}
+                    {t('settings.addedAt', { date: new Date(item.createdAt).toLocaleDateString() })}
                   </Text>
                 </Space>
               </List.Item>

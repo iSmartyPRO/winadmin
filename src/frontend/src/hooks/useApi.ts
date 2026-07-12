@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 interface State<T> {
   data?: T
@@ -7,11 +8,12 @@ interface State<T> {
 }
 
 /**
- * Загружает данные и опционально перезапрашивает с интервалом (polling).
- * immediate=false — не грузить при монтировании (ждём ручной refresh); polling
- * при этом не запускается до первого вызова.
+ * Loads data and optionally polls on an interval.
+ * immediate=false skips mount-time loading until the first manual refresh;
+ * polling also waits for that first call.
  */
 export function useApi<T>(fetcher: () => Promise<T>, pollMs?: number, immediate = true) {
+  const { t } = useTranslation('common')
   const [state, setState] = useState<State<T>>({ loading: immediate })
   const fetcherRef = useRef(fetcher)
   fetcherRef.current = fetcher
@@ -22,10 +24,10 @@ export function useApi<T>(fetcher: () => Promise<T>, pollMs?: number, immediate 
       const data = await fetcherRef.current()
       setState({ data, loading: false })
     } catch (e) {
-      const msg = (e as { message?: string })?.message ?? 'Ошибка запроса'
+      const msg = (e as { message?: string })?.message ?? t('errors.generic')
       setState((s) => ({ ...s, loading: false, error: msg }))
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     if (!immediate) return
