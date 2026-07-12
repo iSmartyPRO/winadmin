@@ -5,8 +5,8 @@ import { resolve } from 'path'
 
 const { version } = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf-8'))
 
-// SPA собирается прямо в wwwroot бэкенда — NestJS-аналог: ASP.NET Core отдаёт статику.
-// В dev — проксируем API/Swagger на Kestrel (порт 5099).
+// The SPA builds directly into the backend wwwroot; ASP.NET Core serves the static files.
+// In dev, proxy API/Swagger requests to Kestrel (port 5099).
 export default defineConfig({
   plugins: [
     react(),
@@ -15,7 +15,7 @@ export default defineConfig({
       transformIndexHtml(html) {
         return html.replace(
           /<title>.*?<\/title>/,
-          `<title>WinAdmin v${version} — управление машиной</title>`,
+          `<title>WinAdmin v${version} — machine management</title>`,
         )
       },
     },

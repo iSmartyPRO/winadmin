@@ -75,21 +75,21 @@ jobs:
           body: |
             ## WinAdmin ${{ github.ref_name }}
 
-            Self-contained пакет для **Windows Server 2019+** / **Windows 10/11 x64**.
-            .NET на сервере устанавливать **не нужно**.
+            Self-contained package for **Windows Server 2019+** / **Windows 10/11 x64**.
+            .NET does **not** need to be installed on the server.
 
-            ### Быстрый старт
+            ### Quick Start
 
-            1. Скачайте `WinAdmin-*-win-x64.zip` и распакуйте, например в `C:\apps\WinAdmin\`
-            2. PowerShell **от имени администратора**:
+            1. Download `WinAdmin-*-win-x64.zip` and extract it, for example to `C:\apps\WinAdmin\`
+            2. PowerShell **as Administrator**:
                ```powershell
                cd C:\apps\WinAdmin
                .\install-service.ps1 -Port 8080
                .\WinAdmin.exe user add --login admin --password "YourPassword" --scopes admin
                ```
-            3. Откройте http://localhost:8080
+            3. Open http://localhost:8080
 
-            Подробнее — `README.md` внутри архива.
+            See `README.md` inside the archive for details.
 
       - name: Upload artifact (manual run)
         if: github.ref_type != 'tag'
