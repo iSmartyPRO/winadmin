@@ -6,6 +6,7 @@ import {
   FileTextOutlined, SettingOutlined,
 } from '@ant-design/icons'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../auth/AuthProvider'
 
 const { Sider, Header, Content, Footer } = Layout
@@ -17,34 +18,35 @@ export default function AppLayout({ machine }: { machine?: string; onLogout: () 
   const screens = Grid.useBreakpoint()
   const collapsed = !screens.lg
   const { user, logout } = useAuth()
+  const { t } = useTranslation('common')
   const isAdmin = user?.scopes.includes('admin') ?? false
 
   const items = [
-    { key: '/', icon: <DashboardOutlined />, label: 'Дашборд' },
-    { key: '/disks', icon: <HddOutlined />, label: 'Диски' },
-    { key: '/services', icon: <ApiOutlined />, label: 'Службы' },
-    { key: '/processes', icon: <AppstoreOutlined />, label: 'Процессы' },
-    { key: '/printers', icon: <PrinterOutlined />, label: 'Принтеры' },
-    { key: '/power', icon: <PoweroffOutlined />, label: 'Питание' },
+    { key: '/', icon: <DashboardOutlined />, label: t('nav.dashboard') },
+    { key: '/disks', icon: <HddOutlined />, label: t('nav.disks') },
+    { key: '/services', icon: <ApiOutlined />, label: t('nav.services') },
+    { key: '/processes', icon: <AppstoreOutlined />, label: t('nav.processes') },
+    { key: '/printers', icon: <PrinterOutlined />, label: t('nav.printers') },
+    { key: '/power', icon: <PoweroffOutlined />, label: t('nav.power') },
     {
-      key: '/logs', icon: <FileTextOutlined />, label: 'Журналы Windows',
+      key: '/logs', icon: <FileTextOutlined />, label: t('nav.eventLogs'),
       children: [
-        { key: '/logs/auth', label: 'Авторизация' },
-        { key: '/logs/security', label: 'Security (все события)' },
-        { key: '/logs/system', label: 'Система' },
-        { key: '/logs/application', label: 'Приложения' },
-        { key: '/logs/powershell', label: 'PowerShell' },
-        { key: '/logs/setup', label: 'Установка ПО' },
+        { key: '/logs/auth', label: t('nav.auth') },
+        { key: '/logs/security', label: t('nav.securityAll') },
+        { key: '/logs/system', label: t('nav.system') },
+        { key: '/logs/application', label: t('nav.application') },
+        { key: '/logs/powershell', label: t('nav.powershell') },
+        { key: '/logs/setup', label: t('nav.setup') },
         { type: 'divider' as const },
-        { key: '/logs/custom', label: 'Произвольный журнал' },
+        { key: '/logs/custom', label: t('nav.customLog') },
       ],
     },
     { type: 'divider' as const },
-    ...(isAdmin ? [{ key: '/cp/users', icon: <TeamOutlined />, label: 'Пользователи' }] : []),
-    { key: '/cp/apikeys', icon: <KeyOutlined />, label: 'API-ключи' },
-    { key: '/cp/audit', icon: <FileSearchOutlined />, label: 'Аудит' },
-    ...(isAdmin ? [{ key: '/cp/settings', icon: <SettingOutlined />, label: 'Настройки' }] : []),
-    { key: '/docs', icon: <BookOutlined />, label: 'API-документация' },
+    ...(isAdmin ? [{ key: '/cp/users', icon: <TeamOutlined />, label: t('nav.users') }] : []),
+    { key: '/cp/apikeys', icon: <KeyOutlined />, label: t('nav.apiKeys') },
+    { key: '/cp/audit', icon: <FileSearchOutlined />, label: t('nav.audit') },
+    ...(isAdmin ? [{ key: '/cp/settings', icon: <SettingOutlined />, label: t('nav.settings') }] : []),
+    { key: '/docs', icon: <BookOutlined />, label: t('nav.apiDocs') },
   ]
 
   return (
@@ -81,11 +83,11 @@ export default function AppLayout({ machine }: { machine?: string; onLogout: () 
         >
           <Text type="secondary">
             <DesktopOutlined style={{ marginRight: 8 }} />
-            {machine ?? 'локальная машина'}
+            {machine ?? t('header.localMachine')}
           </Text>
-          <Tooltip title="Выйти из аккаунта">
+          <Tooltip title={t('header.logoutTooltip')}>
             <Button type="text" icon={<LogoutOutlined />} onClick={logout}>
-              Выйти
+              {t('header.logout')}
             </Button>
           </Tooltip>
         </Header>

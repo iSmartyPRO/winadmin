@@ -1,29 +1,31 @@
 ﻿import { useState } from 'react'
 import { Button, Card, Form, Input, Typography, App } from 'antd'
 import { KeyOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
 import { api, setStoredKey } from '../api/client'
 
 const { Title, Paragraph } = Typography
 
 export default function KeyGate({ onAuthed }: { onAuthed: () => void }) {
   const { message } = App.useApp()
+  const { t } = useTranslation('common')
   const [loading, setLoading] = useState(false)
 
   const submit = async ({ key }: { key: string }) => {
     setLoading(true)
     setStoredKey(key.trim())
     try {
-      // Любой read-эндпоинт подтвердит валидность ключа.
+      // Any read endpoint confirms that the key is valid.
       await api.system()
-      message.success('Доступ подтверждён')
+      message.success(t('auth.accessGranted'))
       onAuthed()
     } catch {
       try {
-        // Ключ может не иметь system.read, но быть admin — проверим scopes.
+        // The key may lack system.read but still be admin, so check scopes.
         await api.availableScopes()
         onAuthed()
       } catch {
-        message.error('Ключ недействителен или не имеет прав')
+        message.error(t('auth.keyInvalid'))
       }
     } finally {
       setLoading(false)
@@ -37,24 +39,23 @@ export default function KeyGate({ onAuthed }: { onAuthed: () => void }) {
           <img src="/favicon.svg" alt="" width={42} height={42} />
           <Title level={3} style={{ marginTop: 12, marginBottom: 0 }}>WinAdmin</Title>
           <Paragraph type="secondary" style={{ marginTop: 6 }}>
-            Управление и мониторинг Windows-машины
+            {t('auth.tagline')}
           </Paragraph>
         </div>
         <Form layout="vertical" onFinish={submit}>
           <Form.Item
             name="key"
-            label="API-ключ"
-            rules={[{ required: true, message: 'Введите API-ключ' }]}
+            label={t('auth.apiKey')}
+            rules={[{ required: true, message: t('auth.apiKeyRequired') }]}
           >
             <Input.Password prefix={<KeyOutlined />} placeholder="sp_..." size="large" autoFocus />
           </Form.Item>
           <Button type="primary" htmlType="submit" block size="large" loading={loading}>
-            Войти
+            {t('auth.signIn')}
           </Button>
         </Form>
         <Paragraph type="secondary" style={{ fontSize: 12, marginTop: 16, marginBottom: 0 }}>
-          Стартовый admin-ключ создаётся при первом запуске и сохраняется в
-          <code> bootstrap-key.txt</code> рядом с приложением.
+          {t('auth.bootstrapHint')}
         </Paragraph>
       </Card>
     </div>

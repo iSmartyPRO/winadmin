@@ -1,3 +1,57 @@
 {
-  "appName": "WinAdmin"
+  "appName": "WinAdmin",
+  "nav": {
+    "dashboard": "Дашборд",
+    "disks": "Диски",
+    "services": "Службы",
+    "processes": "Процессы",
+    "printers": "Принтеры",
+    "power": "Питание",
+    "eventLogs": "Журналы Windows",
+    "auth": "Авторизация",
+    "securityAll": "Security (все события)",
+    "system": "Система",
+    "application": "Приложения",
+    "powershell": "PowerShell",
+    "setup": "Установка ПО",
+    "customLog": "Произвольный журнал",
+    "users": "Пользователи",
+    "apiKeys": "API-ключи",
+    "audit": "Аудит",
+    "settings": "Настройки",
+    "apiDocs": "API-документация"
+  },
+  "header": {
+    "localMachine": "локальная машина",
+    "logout": "Выйти",
+    "logoutTooltip": "Выйти из аккаунта"
+  },
+  "auth": {
+    "tagline": "Управление и мониторинг Windows-машины",
+    "login": "Логин",
+    "password": "Пароль",
+    "loginRequired": "Введите логин",
+    "passwordRequired": "Введите пароль",
+    "signIn": "Войти",
+    "welcome": "Добро пожаловать!",
+    "loginError": "Ошибка входа",
+    "apiKey": "API-ключ",
+    "apiKeyRequired": "Введите API-ключ",
+    "accessGranted": "Доступ подтверждён",
+    "keyInvalid": "Ключ недействителен или не имеет прав",
+    "bootstrapHint": "Стартовый admin-ключ создаётся при первом запуске и сохраняется в bootstrap-key.txt рядом с приложением."
+  },
+  "actions": {
+    "refresh": "Обновить",
+    "save": "Сохранить",
+    "cancel": "Отмена",
+    "delete": "Удалить",
+    "add": "Добавить",
+    "apply": "Применить",
+    "search": "Поиск"
+  },
+  "errors": {
+    "generic": "Что-то пошло не так",
+    "loadFailed": "Не удалось загрузить данные"
+  }
 }
