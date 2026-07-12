@@ -17,7 +17,7 @@ namespace WinAdmin.Infrastructure;
 
 public static class DependencyInjection
 {
-    /// <summary>Регистрирует сбор системной информации, действия и хранилище.</summary>
+    /// <summary>Registers system information collection, actions, and storage.</summary>
     public static IServiceCollection AddWinAdminInfrastructure(
         this IServiceCollection services,
         string sqliteConnectionString,
@@ -27,7 +27,7 @@ public static class DependencyInjection
 
         services.AddSingleton(jwtOptions);
 
-        // singleton — держит счётчики производительности между запросами
+        // singleton keeps performance counters alive between requests
         services.AddSingleton<ISystemInfoService, SystemInfoService>();
 
         services.AddScoped<IDiskService, DiskService>();

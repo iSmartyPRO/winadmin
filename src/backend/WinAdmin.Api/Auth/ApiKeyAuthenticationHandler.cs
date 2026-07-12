@@ -11,14 +11,14 @@ public static class ApiKeyDefaults
     public const string Scheme = "ApiKey";
     public const string HeaderName = "X-API-Key";
 
-    /// <summary>Тип claim для каждого scope ключа.</summary>
+    /// <summary>Claim type for each key scope.</summary>
     public const string ScopeClaimType = "scope";
 }
 
 /// <summary>
-/// Аутентификация по заголовку <c>X-API-Key</c>. Ключ проверяется по хешу,
-/// личность наполняется scope-claims для последующей авторизации.
-/// UI может также передать ключ в cookie "sp_key" (для удобства SPA).
+/// Authenticates using the <c>X-API-Key</c> header. The key is verified by hash,
+/// and the identity is populated with scope claims for later authorization.
+/// The UI can also pass the key in the "sp_key" cookie for SPA convenience.
 /// </summary>
 public sealed class ApiKeyAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
@@ -42,7 +42,7 @@ public sealed class ApiKeyAuthenticationHandler : AuthenticationHandler<Authenti
 
         var principal = await _apiKeys.ValidateAsync(rawKey, Context.RequestAborted);
         if (principal is null)
-            return AuthenticateResult.Fail("Недействительный API-ключ");
+            return AuthenticateResult.Fail("Invalid API key");
 
         var claims = new List<Claim>
         {

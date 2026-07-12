@@ -20,7 +20,7 @@ public sealed class AuthController : ControllerBase
         _tokens = tokens;
     }
 
-    /// <summary>Вход по логину и паролю. Возвращает JWT и устанавливает refresh cookie.</summary>
+    /// <summary>Login with username and password. Returns a JWT and sets the refresh cookie.</summary>
     [HttpPost("login")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(TokenResponse), StatusCodes.Status200OK)]
@@ -29,7 +29,7 @@ public sealed class AuthController : ControllerBase
     {
         var principal = await _users.ValidateAsync(request.Login, request.Password, ct);
         if (principal is null)
-            return Unauthorized(new { message = "Неверный логин или пароль" });
+            return Unauthorized(new { message = "Invalid login or password" });
 
         var accessToken = _tokens.GenerateAccessToken(principal);
         var refreshRaw = await _tokens.CreateRefreshTokenAsync(principal.Id, ct);
@@ -37,7 +37,7 @@ public sealed class AuthController : ControllerBase
         return Ok(new TokenResponse { AccessToken = accessToken, ExpiresIn = 3600 });
     }
 
-    /// <summary>Обновляет access token по refresh cookie.</summary>
+    /// <summary>Refreshes the access token using the refresh cookie.</summary>
     [HttpPost("refresh")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(TokenResponse), StatusCodes.Status200OK)]
@@ -46,13 +46,13 @@ public sealed class AuthController : ControllerBase
     {
         var raw = Request.Cookies[RefreshCookie];
         if (string.IsNullOrWhiteSpace(raw))
-            return Unauthorized(new { message = "Refresh token отсутствует" });
+            return Unauthorized(new { message = "Refresh token is missing" });
 
         var principal = await _tokens.ValidateRefreshTokenAsync(raw, ct);
         if (principal is null)
         {
             ClearRefreshCookie();
-            return Unauthorized(new { message = "Refresh token недействителен или истёк" });
+            return Unauthorized(new { message = "Refresh token is invalid or expired" });
         }
 
         await _tokens.RevokeRefreshTokenAsync(raw, ct);
@@ -62,7 +62,7 @@ public sealed class AuthController : ControllerBase
         return Ok(new TokenResponse { AccessToken = accessToken, ExpiresIn = 3600 });
     }
 
-    /// <summary>Выход — отзывает refresh token.</summary>
+    /// <summary>Logout by revoking the refresh token.</summary>
     [HttpPost("logout")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -75,7 +75,7 @@ public sealed class AuthController : ControllerBase
         return NoContent();
     }
 
-    /// <summary>Информация о текущем пользователе (требует Bearer token).</summary>
+    /// <summary>Information about the current user (requires a Bearer token).</summary>
     [HttpGet("me")]
     [Authorize]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]

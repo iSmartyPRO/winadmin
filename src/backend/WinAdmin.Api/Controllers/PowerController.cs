@@ -6,7 +6,7 @@ using WinAdmin.Core.Security;
 
 namespace WinAdmin.Api.Controllers;
 
-/// <summary>Управление питанием: перезагрузка, выключение, отмена.</summary>
+/// <summary>Power management: restart, shutdown, cancel.</summary>
 [Authorize(Policy = "scope:" + Scopes.PowerManage)]
 public sealed class PowerController : WinAdminControllerBase
 {
@@ -19,7 +19,7 @@ public sealed class PowerController : WinAdminControllerBase
         _audit = audit;
     }
 
-    /// <summary>Запланировать перезагрузку.</summary>
+    /// <summary>Schedule a restart.</summary>
     [HttpPost("reboot")]
     [ProducesResponseType(typeof(OperationResult), StatusCodes.Status200OK)]
     public async Task<IActionResult> Reboot([FromBody] PowerRequest? request)
@@ -28,7 +28,7 @@ public sealed class PowerController : WinAdminControllerBase
         return await AuditedAsync(_audit, "power.reboot", Environment.MachineName, result);
     }
 
-    /// <summary>Запланировать выключение.</summary>
+    /// <summary>Schedule a shutdown.</summary>
     [HttpPost("shutdown")]
     [ProducesResponseType(typeof(OperationResult), StatusCodes.Status200OK)]
     public async Task<IActionResult> Shutdown([FromBody] PowerRequest? request)
@@ -37,7 +37,7 @@ public sealed class PowerController : WinAdminControllerBase
         return await AuditedAsync(_audit, "power.shutdown", Environment.MachineName, result);
     }
 
-    /// <summary>Отменить запланированное действие питания.</summary>
+    /// <summary>Cancel the scheduled power action.</summary>
     [HttpPost("cancel")]
     [ProducesResponseType(typeof(OperationResult), StatusCodes.Status200OK)]
     public async Task<IActionResult> Cancel()

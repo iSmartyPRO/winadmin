@@ -11,7 +11,7 @@ public interface IUserService
     Task<bool> SetActiveAsync(string id, bool isActive, CancellationToken ct = default);
     Task<bool> DeleteAsync(string id, CancellationToken ct = default);
 
-    /// <summary>Проверяет логин и пароль. Возвращает UserPrincipal или null.</summary>
+    /// <summary>Validates login and password. Returns UserPrincipal or null.</summary>
     Task<UserPrincipal?> ValidateAsync(string login, string password, CancellationToken ct = default);
 
     Task<bool> AnyAsync(CancellationToken ct = default);

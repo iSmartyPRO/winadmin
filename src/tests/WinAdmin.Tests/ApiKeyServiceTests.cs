@@ -90,7 +90,7 @@ public sealed class ApiKeyServiceTests : IDisposable
         Assert.NotNull(principal);
         Assert.Contains(Scopes.Admin, principal!.Scopes);
 
-        // Повторный вызов не создаёт второй ключ.
+        // A second call does not create another key.
         var second = await _service.EnsureBootstrapAsync(presetKey: null);
         Assert.Null(second);
         Assert.Single(await _service.ListAsync());

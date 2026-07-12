@@ -1,6 +1,6 @@
 ﻿namespace WinAdmin.Core.Models;
 
-/// <summary>Запущенный процесс / приложение.</summary>
+/// <summary>Running process or application.</summary>
 public sealed record ProcessInfo
 {
     public int Pid { get; init; }
@@ -10,6 +10,6 @@ public sealed record ProcessInfo
     public int ThreadCount { get; init; }
     public DateTimeOffset? StartTime { get; init; }
 
-    /// <summary>true, если у процесса есть видимое главное окно (приложение).</summary>
+    /// <summary>true if the process has a visible main window (application).</summary>
     public bool HasWindow { get; init; }
 }

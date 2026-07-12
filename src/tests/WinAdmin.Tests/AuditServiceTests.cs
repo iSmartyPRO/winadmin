@@ -25,7 +25,7 @@ public sealed class AuditServiceTests : IDisposable
     [Fact]
     public async Task Writes_and_queries_newest_first()
     {
-        // Запросы по DateTimeOffset должны работать в SQLite (хранятся как тики).
+        // DateTimeOffset queries must work in SQLite (stored as ticks).
         await _service.WriteAsync(new AuditEntryDto
         {
             Timestamp = DateTimeOffset.UtcNow.AddMinutes(-5),
@@ -39,7 +39,7 @@ public sealed class AuditServiceTests : IDisposable
 
         var entries = await _service.QueryAsync();
         Assert.Equal(2, entries.Count);
-        Assert.Equal("service.stop", entries[0].Action); // новее — первым
+        Assert.Equal("service.stop", entries[0].Action); // newest first
         Assert.Equal("power.reboot", entries[1].Action);
     }
 

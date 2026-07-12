@@ -6,7 +6,7 @@ using WinAdmin.Core.Models;
 
 namespace WinAdmin.Infrastructure.Printers;
 
-/// <summary>Перечисляет принтеры и управляет их очередью через WMI (Win32_Printer).</summary>
+/// <summary>Lists printers and manages their queues through WMI (Win32_Printer).</summary>
 [SupportedOSPlatform("windows")]
 public sealed class PrinterService : IPrinterService
 {
@@ -42,7 +42,7 @@ public sealed class PrinterService : IPrinterService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Не удалось перечислить принтеры");
+            _logger.LogError(ex, "Failed to list printers");
         }
         return result.OrderByDescending(p => p.IsDefault).ThenBy(p => p.Name).ToList();
     }
@@ -55,7 +55,7 @@ public sealed class PrinterService : IPrinterService
                 $"SELECT * FROM Win32_Printer WHERE Name='{printerName.Replace("'", "''")}'");
             var printer = searcher.Get().Cast<ManagementObject>().FirstOrDefault();
             if (printer is null)
-                return OperationResult.Fail($"Принтер '{printerName}' не найден");
+                return OperationResult.Fail($"Printer '{printerName}' was not found");
 
             using (printer)
             {
@@ -68,14 +68,14 @@ public sealed class PrinterService : IPrinterService
                 };
                 var ret = (uint)printer.InvokeMethod(method, null);
                 return ret == 0
-                    ? OperationResult.Ok($"Принтер '{printerName}': действие '{method}' выполнено")
-                    : OperationResult.Fail($"Принтер '{printerName}': WMI вернул код {ret}");
+                    ? OperationResult.Ok($"Printer '{printerName}': action '{method}' completed")
+                    : OperationResult.Fail($"Printer '{printerName}': WMI returned code {ret}");
             }
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Ошибка управления принтером {Printer}", printerName);
-            return OperationResult.Fail($"Не удалось выполнить действие: {ex.Message}");
+            _logger.LogWarning(ex, "Printer management failed for {Printer}", printerName);
+            return OperationResult.Fail($"Failed to execute action: {ex.Message}");
         }
     }
 
@@ -87,7 +87,7 @@ public sealed class PrinterService : IPrinterService
             using var searcher = new ManagementObjectSearcher("SELECT Name FROM Win32_PrintJob");
             foreach (ManagementObject job in searcher.Get().Cast<ManagementObject>())
             {
-                // Name имеет формат "PrinterName, JobId"
+                // Name has the format "PrinterName, JobId"
                 string raw = job["Name"]?.ToString() ?? "";
                 int comma = raw.LastIndexOf(',');
                 string printer = comma > 0 ? raw[..comma] : raw;
@@ -96,7 +96,7 @@ public sealed class PrinterService : IPrinterService
         }
         catch (Exception ex)
         {
-            _logger.LogTrace(ex, "Не удалось подсчитать задания печати");
+            _logger.LogTrace(ex, "Failed to count print jobs");
         }
         return counts;
     }

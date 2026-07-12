@@ -29,7 +29,7 @@ public static class CliRunner
             await db.Database.MigrateAsync();
         }
 
-        var userCommand = new Command("user", "Управление пользователями");
+        var userCommand = new Command("user", "Manage users");
         UserCommands.Register(userCommand, provider);
 
         var root = new RootCommand("WinAdmin CLI") { userCommand };

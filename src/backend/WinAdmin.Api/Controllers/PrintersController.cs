@@ -6,7 +6,7 @@ using WinAdmin.Core.Security;
 
 namespace WinAdmin.Api.Controllers;
 
-/// <summary>Принтеры и управление очередью печати.</summary>
+/// <summary>Printers and print queue management.</summary>
 public sealed class PrintersController : WinAdminControllerBase
 {
     private readonly IPrinterService _printers;
@@ -18,13 +18,13 @@ public sealed class PrintersController : WinAdminControllerBase
         _audit = audit;
     }
 
-    /// <summary>Список принтеров со статусом и числом заданий.</summary>
+    /// <summary>List printers with status and job count.</summary>
     [HttpGet]
     [Authorize(Policy = "scope:" + Scopes.PrintersRead)]
     [ProducesResponseType(typeof(IReadOnlyList<PrinterInfo>), StatusCodes.Status200OK)]
     public ActionResult<IReadOnlyList<PrinterInfo>> Get() => Ok(_printers.GetPrinters());
 
-    /// <summary>Управление принтером: pause, resume или purge (очистить очередь).</summary>
+    /// <summary>Manage a printer: pause, resume, or purge (clear the queue).</summary>
     [HttpPost("{name}/{action}")]
     [Authorize(Policy = "scope:" + Scopes.PrintersManage)]
     [ProducesResponseType(typeof(OperationResult), StatusCodes.Status200OK)]
@@ -32,7 +32,7 @@ public sealed class PrintersController : WinAdminControllerBase
     public async Task<IActionResult> Control(string name, string action)
     {
         if (!Enum.TryParse<PrinterAction>(action, ignoreCase: true, out var parsed))
-            return BadRequest(OperationResult.Fail($"Неизвестное действие '{action}'. Допустимо: pause, resume, purge"));
+            return BadRequest(OperationResult.Fail($"Unknown action '{action}'. Allowed: pause, resume, purge"));
 
         var result = _printers.Control(name, parsed);
         return await AuditedAsync(_audit, $"printer.{parsed.ToString().ToLowerInvariant()}", name, result);

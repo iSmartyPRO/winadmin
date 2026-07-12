@@ -7,7 +7,7 @@ using WinAdmin.Infrastructure.EventLogs;
 
 namespace WinAdmin.Api.Controllers;
 
-/// <summary>Просмотр и фильтрация журналов событий Windows.</summary>
+/// <summary>View and filter Windows event logs.</summary>
 public sealed class EventLogsController : WinAdminControllerBase
 {
     private readonly IEventLogService _eventLogs;
@@ -19,13 +19,13 @@ public sealed class EventLogsController : WinAdminControllerBase
         _excludedUsers = excludedUsers;
     }
 
-    /// <summary>Список всех журналов событий, доступных на этой машине.</summary>
+    /// <summary>List all event logs available on this machine.</summary>
     [HttpGet("lognames")]
     [Authorize(Policy = "scope:" + Scopes.EventLogsRead)]
     [ProducesResponseType(typeof(IReadOnlyList<string>), StatusCodes.Status200OK)]
     public ActionResult<IReadOnlyList<string>> GetLogNames() => Ok(_eventLogs.GetLogNames());
 
-    /// <summary>Запрос записей журнала с фильтрами по времени, Event ID, уровню, тексту и учётной записи.</summary>
+    /// <summary>Query log records with filters for time, Event ID, level, text, and account.</summary>
     [HttpGet("query")]
     [Authorize(Policy = "scope:" + Scopes.EventLogsRead)]
     [ProducesResponseType(typeof(EventLogQueryResult), StatusCodes.Status200OK)]
@@ -46,9 +46,9 @@ public sealed class EventLogsController : WinAdminControllerBase
         [FromQuery] string? excludeLogonTypes = null)
     {
         if (string.IsNullOrWhiteSpace(logName))
-            return BadRequest(new { message = "Не указан журнал (logName)." });
+            return BadRequest(new { message = "Log name (logName) is required." });
         if (start > end)
-            return BadRequest(new { message = "Начало диапазона не может быть позже конца." });
+            return BadRequest(new { message = "Range start cannot be after range end." });
 
         var request = new EventLogQueryRequest
         {

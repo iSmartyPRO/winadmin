@@ -4,8 +4,8 @@ using WinAdmin.Core.Models;
 namespace WinAdmin.Infrastructure.EventLogs;
 
 /// <summary>
-/// Логика построения XPath-фильтра и разбора XML записи журнала — без зависимости от
-/// реального Event Log API, чтобы её можно было полноценно покрыть unit-тестами.
+/// Builds XPath filters and parses event log XML records without depending on
+/// the real Event Log API, so unit tests can cover it fully.
 /// </summary>
 public static class EventLogQueryHelpers
 {
@@ -42,14 +42,14 @@ public static class EventLogQueryHelpers
         return $"*[{systemPart} and EventData[{userMatch}]]";
     }
 
-    /// <summary>Trim; пустая строка → null (фильтр по пользователю не применяется).</summary>
+    /// <summary>Trim; empty string -> null (no user filter is applied).</summary>
     private static string? NormalizeUser(string? user)
     {
         var trimmed = user?.Trim();
         return string.IsNullOrEmpty(trimmed) ? null : trimmed;
     }
 
-    /// <summary>Экранирует литерал для XPath: XML-сущности и выбор кавычек.</summary>
+    /// <summary>Escapes an XPath literal: XML entities and quote selection.</summary>
     private static string EscapeXPathLiteral(string value)
     {
         var escaped = value
@@ -72,7 +72,7 @@ public static class EventLogQueryHelpers
         "Error" => 2,
         "Warning" => 3,
         "Information" => 4,
-        _ => throw new ArgumentException($"Неизвестный уровень: {level}", nameof(level)),
+        _ => throw new ArgumentException($"Unknown level: {level}", nameof(level)),
     };
 
     private static readonly (string NameField, string? SidField)[] UserFieldPriority =
@@ -87,10 +87,10 @@ public static class EventLogQueryHelpers
     private const string SidNetworkService = "S-1-5-20";
 
     /// <summary>
-    /// Извлекает (имя, SID) учётной записи из EventData записи, перебирая пары полей
-    /// TargetUserName/TargetUserSid → SubjectUserName/SubjectUserSid → AccountName (без SID).
-    /// Останавливается на первом непустом и не "-" имени; SID берётся из парного поля той же
-    /// записи, если для этого приоритета оно объявлено.
+    /// Extracts an account (name, SID) from EventData by scanning field pairs:
+    /// TargetUserName/TargetUserSid -> SubjectUserName/SubjectUserSid -> AccountName (without SID).
+    /// Stops at the first non-empty name that is not "-"; SID is taken from the paired field
+    /// for the same record when that priority declares one.
     /// </summary>
     public static (string? Name, string? Sid) ExtractUserInfo(string recordXml)
     {
@@ -121,8 +121,8 @@ public static class EventLogQueryHelpers
     }
 
     /// <summary>
-    /// Извлекает тип входа (LogonType) из EventData записи. Возвращает null, если поля нет
-    /// (события без входа — например 4672 или изменения учётных записей) или оно не числовое.
+    /// Extracts the logon type (LogonType) from EventData. Returns null when the field is missing
+    /// (events without logon, such as 4672 or account changes) or is not numeric.
     /// </summary>
     public static int? ExtractLogonType(string recordXml)
     {
@@ -143,8 +143,8 @@ public static class EventLogQueryHelpers
     }
 
     /// <summary>
-    /// Извлекает IP-адрес источника входа из EventData (поле IpAddress). Возвращает null,
-    /// если поля нет, оно пустое или "-" (локальный вход без сетевого источника).
+    /// Extracts the logon source IP address from EventData (IpAddress field). Returns null
+    /// when the field is missing, empty, or "-" (local logon without a network source).
     /// </summary>
     public static string? ExtractIpAddress(string recordXml)
     {
@@ -166,11 +166,10 @@ public static class EventLogQueryHelpers
     }
 
     /// <summary>
-    /// Определяет встроенную системную учётную запись по SID (языконезависимо — SID не
-    /// переводится): SYSTEM/LOCAL SERVICE/NETWORK SERVICE, либо по суффиксу "$" в имени
-    /// (машинный аккаунт — соглашение именования NetBIOS, тоже не зависит от языка). Если SID
-    /// недоступен и имя не оканчивается на "$", запись не считается системной — по
-    /// локализованному имени не гадаем.
+    /// Detects built-in system accounts by SID (language-independent): SYSTEM/LOCAL SERVICE/NETWORK SERVICE,
+    /// or by the "$" suffix in the name (machine account, a NetBIOS naming convention that is also
+    /// language-independent). If SID is unavailable and the name does not end with "$", the record is
+    /// not treated as system; localized names are intentionally not guessed.
     /// </summary>
     public static bool IsSystemAccount(string? sid, string? name)
     {
@@ -179,10 +178,10 @@ public static class EventLogQueryHelpers
     }
 
     /// <summary>
-    /// Проверяет, входит ли учётная запись события в чёрный список (регистронезависимо).
-    /// Сравнивает как полное извлечённое имя (например «DOMAIN\svc» или «svc»), так и часть
-    /// после последнего «\», чтобы имя из настроек совпадало и с доменно-квалифицированным
-    /// вариантом. Ожидается, что <paramref name="excluded"/> создан с
+    /// Checks whether the event account is in the blocklist (case-insensitive).
+    /// Compares both the full extracted name (for example "DOMAIN\svc" or "svc") and the part
+    /// after the last "\", so a configured name matches the domain-qualified variant too.
+    /// Expects <paramref name="excluded"/> to be created with
     /// StringComparer.OrdinalIgnoreCase.
     /// </summary>
     public static bool IsExcludedUser(string? user, IReadOnlySet<string> excluded)

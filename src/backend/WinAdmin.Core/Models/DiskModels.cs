@@ -1,6 +1,6 @@
 ﻿namespace WinAdmin.Core.Models;
 
-/// <summary>Физический диск с его логическими томами (разделами).</summary>
+/// <summary>Physical disk with its logical volumes (partitions).</summary>
 public sealed record PhysicalDisk
 {
     public required string Model { get; init; }
@@ -12,15 +12,15 @@ public sealed record PhysicalDisk
     public IReadOnlyList<DiskVolume> Volumes { get; init; } = [];
 }
 
-/// <summary>Логический том / раздел (как в проводнике Windows).</summary>
+/// <summary>Logical volume or partition (as shown in Windows Explorer).</summary>
 public sealed record DiskVolume
 {
-    /// <summary>Буква тома, например "C:".</summary>
+    /// <summary>Volume letter, for example "C:".</summary>
     public required string Drive { get; init; }
     public string? Label { get; init; }
     public string? FileSystem { get; init; }
 
-    /// <summary>Тип носителя: Fixed, Removable, Network, CDRom, Ram.</summary>
+    /// <summary>Media type: Fixed, Removable, Network, CDRom, Ram.</summary>
     public string DriveType { get; init; } = "Unknown";
     public long TotalBytes { get; init; }
     public long FreeBytes { get; init; }

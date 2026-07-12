@@ -6,7 +6,7 @@ using WinAdmin.Core.Security;
 
 namespace WinAdmin.Api.Controllers;
 
-/// <summary>Процессы / запущенные приложения.</summary>
+/// <summary>Processes and running applications.</summary>
 public sealed class ProcessesController : WinAdminControllerBase
 {
     private readonly IProcessService _processes;
@@ -18,13 +18,13 @@ public sealed class ProcessesController : WinAdminControllerBase
         _audit = audit;
     }
 
-    /// <summary>Список процессов (PID, имя, память, окно).</summary>
+    /// <summary>List processes (PID, name, memory, window).</summary>
     [HttpGet]
     [Authorize(Policy = "scope:" + Scopes.ProcessesRead)]
     [ProducesResponseType(typeof(IReadOnlyList<ProcessInfo>), StatusCodes.Status200OK)]
     public ActionResult<IReadOnlyList<ProcessInfo>> Get() => Ok(_processes.GetProcesses());
 
-    /// <summary>Завершить процесс по PID.</summary>
+    /// <summary>Terminate a process by PID.</summary>
     [HttpDelete("{pid:int}")]
     [Authorize(Policy = "scope:" + Scopes.ProcessesManage)]
     [ProducesResponseType(typeof(OperationResult), StatusCodes.Status200OK)]

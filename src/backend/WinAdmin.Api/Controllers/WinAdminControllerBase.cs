@@ -5,7 +5,7 @@ using WinAdmin.Core.Models;
 
 namespace WinAdmin.Api.Controllers;
 
-/// <summary>Базовый контроллер: префикс маршрута, актор и запись аудита.</summary>
+/// <summary>Base controller: route prefix, actor, and audit logging.</summary>
 [ApiController]
 [Authorize]
 [Route("api/v1/[controller]")]
@@ -15,7 +15,7 @@ public abstract class WinAdminControllerBase : ControllerBase
     protected string Actor => User.Identity?.Name ?? "unknown";
     protected string? SourceIp => HttpContext.Connection.RemoteIpAddress?.ToString();
 
-    /// <summary>Записывает управляющее действие в аудит и возвращает результат как HTTP-ответ.</summary>
+    /// <summary>Records a management action in the audit log and returns the result as an HTTP response.</summary>
     protected async Task<IActionResult> AuditedAsync(IAuditService audit, string action, string? target, OperationResult result)
     {
         await audit.WriteAsync(new AuditEntryDto

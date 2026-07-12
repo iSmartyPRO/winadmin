@@ -3,14 +3,14 @@ using WinAdmin.Core.Models;
 namespace WinAdmin.Core.Abstractions;
 
 /// <summary>
-/// Управление глобальным чёрным списком учётных записей, которые не должны
-/// показываться в журналах событий (настройка администратора).
+/// Manages the global account blocklist for accounts that should not
+/// appear in event logs (administrator setting).
 /// </summary>
 public interface IExcludedUserService
 {
     Task<IReadOnlyList<ExcludedUserDto>> ListAsync(CancellationToken ct = default);
 
-    /// <summary>Только имена — для применения фильтра при запросе журналов.</summary>
+    /// <summary>Names only, for applying the filter when querying logs.</summary>
     Task<IReadOnlyList<string>> ListNamesAsync(CancellationToken ct = default);
 
     Task<ExcludedUserDto> AddAsync(string userName, CancellationToken ct = default);

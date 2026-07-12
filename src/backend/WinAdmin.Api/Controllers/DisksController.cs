@@ -6,14 +6,14 @@ using WinAdmin.Core.Security;
 
 namespace WinAdmin.Api.Controllers;
 
-/// <summary>Физические диски с разделами и заполнением.</summary>
+/// <summary>Physical disks with partitions and usage.</summary>
 public sealed class DisksController : WinAdminControllerBase
 {
     private readonly IDiskService _disks;
 
     public DisksController(IDiskService disks) => _disks = disks;
 
-    /// <summary>Дерево «диск → тома» с размерами и свободным местом.</summary>
+    /// <summary>Disk-to-volumes tree with sizes and free space.</summary>
     [HttpGet]
     [Authorize(Policy = "scope:" + Scopes.DisksRead)]
     [ProducesResponseType(typeof(IReadOnlyList<PhysicalDisk>), StatusCodes.Status200OK)]

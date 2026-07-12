@@ -3,14 +3,14 @@ using WinAdmin.Core.Security;
 
 namespace WinAdmin.Api.Auth;
 
-/// <summary>Требование наличия конкретного scope (или scope "admin").</summary>
+/// <summary>Requirement for a specific scope (or the "admin" scope).</summary>
 public sealed class ScopeRequirement : IAuthorizationRequirement
 {
     public string Scope { get; }
     public ScopeRequirement(string scope) => Scope = scope;
 }
 
-/// <summary>Проверяет, что у ключа есть требуемый scope; "admin" проходит везде.</summary>
+/// <summary>Verifies that the key has the required scope; "admin" is accepted everywhere.</summary>
 public sealed class ScopeAuthorizationHandler : AuthorizationHandler<ScopeRequirement>
 {
     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, ScopeRequirement requirement)
@@ -25,6 +25,6 @@ public sealed class ScopeAuthorizationHandler : AuthorizationHandler<ScopeRequir
 
 public static class ScopePolicy
 {
-    /// <summary>Имя policy для scope, например "scope:power.manage".</summary>
+    /// <summary>Policy name for a scope, for example "scope:power.manage".</summary>
     public static string Name(string scope) => $"scope:{scope}";
 }

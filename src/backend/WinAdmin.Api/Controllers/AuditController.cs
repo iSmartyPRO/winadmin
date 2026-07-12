@@ -6,7 +6,7 @@ using WinAdmin.Core.Security;
 
 namespace WinAdmin.Api.Controllers;
 
-/// <summary>Журнал аудита управляющих действий (требует scope admin).</summary>
+/// <summary>Audit log of management actions (requires the admin scope).</summary>
 [Authorize(Policy = "scope:" + Scopes.Admin)]
 public sealed class AuditController : WinAdminControllerBase
 {
@@ -14,7 +14,7 @@ public sealed class AuditController : WinAdminControllerBase
 
     public AuditController(IAuditService audit) => _audit = audit;
 
-    /// <summary>Последние записи аудита (по умолчанию 200).</summary>
+    /// <summary>Recent audit entries (default 200).</summary>
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<AuditEntryDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<AuditEntryDto>>> Get(

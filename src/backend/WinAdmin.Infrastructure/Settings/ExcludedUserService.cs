@@ -28,7 +28,7 @@ public sealed class ExcludedUserService : IExcludedUserService
     {
         var name = userName.Trim();
         if (string.IsNullOrEmpty(name))
-            throw new ArgumentException("Имя учётной записи не может быть пустым.", nameof(userName));
+            throw new ArgumentException("Account name cannot be empty.", nameof(userName));
 
         var entity = new ExcludedUserEntity { UserName = name };
         _db.ExcludedUsers.Add(entity);

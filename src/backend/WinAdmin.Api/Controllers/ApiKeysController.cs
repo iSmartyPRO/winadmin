@@ -6,7 +6,7 @@ using WinAdmin.Core.Security;
 
 namespace WinAdmin.Api.Controllers;
 
-/// <summary>Управление API-ключами (требует scope admin).</summary>
+/// <summary>API key management (requires the admin scope).</summary>
 [Authorize(Policy = "scope:" + Scopes.Admin)]
 [Route("api/v1/apikeys")]
 public sealed class ApiKeysController : WinAdminControllerBase
@@ -20,24 +20,24 @@ public sealed class ApiKeysController : WinAdminControllerBase
         _audit = audit;
     }
 
-    /// <summary>Список ключей (без секретов).</summary>
+    /// <summary>List keys (without secrets).</summary>
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<ApiKeyDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<ApiKeyDto>>> List(CancellationToken ct)
         => Ok(await _keys.ListAsync(ct));
 
-    /// <summary>Доступные scopes для назначения.</summary>
+    /// <summary>Available scopes for assignment.</summary>
     [HttpGet("scopes")]
     [ProducesResponseType(typeof(IReadOnlyList<string>), StatusCodes.Status200OK)]
     public ActionResult<IReadOnlyList<string>> AvailableScopes() => Ok(Scopes.All);
 
-    /// <summary>Создать ключ. Секрет возвращается один раз.</summary>
+    /// <summary>Create a key. The secret is returned once.</summary>
     [HttpPost]
     [ProducesResponseType(typeof(CreatedApiKey), StatusCodes.Status201Created)]
     public async Task<IActionResult> Create([FromBody] CreateApiKeyRequest request, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(request.Name))
-            return BadRequest(OperationResult.Fail("Укажите имя ключа"));
+            return BadRequest(OperationResult.Fail("Provide a key name"));
 
         var created = await _keys.CreateAsync(request, ct);
         await _audit.WriteAsync(new AuditEntryDto
@@ -48,7 +48,7 @@ public sealed class ApiKeysController : WinAdminControllerBase
         return StatusCode(StatusCodes.Status201Created, created);
     }
 
-    /// <summary>Отозвать ключ.</summary>
+    /// <summary>Revoke a key.</summary>
     [HttpDelete("{id}")]
     [ProducesResponseType(typeof(OperationResult), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -59,6 +59,6 @@ public sealed class ApiKeysController : WinAdminControllerBase
         {
             Actor = Actor, Action = "apikey.revoke", Target = id, Success = ok, SourceIp = SourceIp,
         }, ct);
-        return ok ? Ok(OperationResult.Ok("Ключ отозван")) : NotFound();
+        return ok ? Ok(OperationResult.Ok("Key revoked")) : NotFound();
     }
 }

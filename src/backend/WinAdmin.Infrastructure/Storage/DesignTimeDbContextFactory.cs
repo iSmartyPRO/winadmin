@@ -4,8 +4,8 @@ using Microsoft.EntityFrameworkCore.Design;
 namespace WinAdmin.Infrastructure.Storage;
 
 /// <summary>
-/// Используется только инструментами EF (dotnet ef) для создания контекста
-/// во время разработки — чтобы не запускать стартовую логику API.
+/// Used only by EF tools (dotnet ef) to create the context
+/// during development without running the API startup logic.
 /// </summary>
 public sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<WinAdminDbContext>
 {

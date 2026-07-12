@@ -7,8 +7,8 @@ using WinAdmin.Core.Security;
 namespace WinAdmin.Api.Controllers;
 
 /// <summary>
-/// Настройки: чёрный список учётных записей, которые скрываются из журналов
-/// событий (требует scope admin).
+/// Settings: a blocklist of accounts hidden from event logs
+/// (requires the admin scope).
 /// </summary>
 [Authorize(Policy = "scope:" + Scopes.Admin)]
 [Route("api/v1/settings/excluded-users")]
@@ -18,13 +18,13 @@ public sealed class ExcludedUsersController : WinAdminControllerBase
 
     public ExcludedUsersController(IExcludedUserService excluded) => _excluded = excluded;
 
-    /// <summary>Список исключённых учётных записей.</summary>
+    /// <summary>List excluded accounts.</summary>
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<ExcludedUserDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<ExcludedUserDto>>> List(CancellationToken ct)
         => Ok(await _excluded.ListAsync(ct));
 
-    /// <summary>Добавить учётную запись в чёрный список.</summary>
+    /// <summary>Add an account to the blocklist.</summary>
     [HttpPost]
     [ProducesResponseType(typeof(ExcludedUserDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -32,7 +32,7 @@ public sealed class ExcludedUsersController : WinAdminControllerBase
     public async Task<IActionResult> Add([FromBody] AddExcludedUserRequest request, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(request.UserName))
-            return BadRequest(new { message = "Укажите имя учётной записи." });
+            return BadRequest(new { message = "Provide an account name." });
 
         try
         {
@@ -41,11 +41,11 @@ public sealed class ExcludedUsersController : WinAdminControllerBase
         }
         catch (Exception ex) when (ex.Message.Contains("UNIQUE") || ex.Message.Contains("unique"))
         {
-            return Conflict(new { message = $"«{request.UserName.Trim()}» уже в списке исключений." });
+            return Conflict(new { message = $"'{request.UserName.Trim()}' is already in the exclusion list." });
         }
     }
 
-    /// <summary>Удалить учётную запись из чёрного списка.</summary>
+    /// <summary>Remove an account from the blocklist.</summary>
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

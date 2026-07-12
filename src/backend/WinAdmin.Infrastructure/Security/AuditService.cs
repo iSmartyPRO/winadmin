@@ -5,7 +5,7 @@ using WinAdmin.Infrastructure.Storage;
 
 namespace WinAdmin.Infrastructure.Security;
 
-/// <summary>Пишет и читает журнал аудита управляющих действий.</summary>
+/// <summary>Writes and reads the audit log for management actions.</summary>
 public sealed class AuditService : IAuditService
 {
     private readonly WinAdminDbContext _db;

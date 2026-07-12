@@ -8,8 +8,8 @@ using WinAdmin.Core.Models;
 namespace WinAdmin.Infrastructure.Power;
 
 /// <summary>
-/// Перезагрузка / выключение машины через InitiateSystemShutdownEx,
-/// предварительно включая привилегию SeShutdownPrivilege для текущего процесса.
+/// Restarts or shuts down the machine through InitiateSystemShutdownEx,
+/// enabling SeShutdownPrivilege for the current process first.
 /// </summary>
 [SupportedOSPlatform("windows")]
 public sealed class PowerService : IPowerService
@@ -26,8 +26,8 @@ public sealed class PowerService : IPowerService
         try
         {
             EnableShutdownPrivilege();
-            string verb = reboot ? "перезагрузка" : "выключение";
-            string message = request.Comment ?? $"WinAdmin: запланирована {verb} системы.";
+            string verb = reboot ? "restart" : "shutdown";
+            string message = request.Comment ?? $"WinAdmin: system {verb} scheduled.";
 
             bool ok = NativeMethods.InitiateSystemShutdownEx(
                 lpMachineName: null,
@@ -40,13 +40,13 @@ public sealed class PowerService : IPowerService
             if (!ok)
                 throw new Win32Exception(Marshal.GetLastWin32Error());
 
-            return OperationResult.Ok($"Запланирована {verb} через {request.DelaySeconds} c.");
+            return OperationResult.Ok($"Scheduled {verb} in {request.DelaySeconds} seconds.");
         }
         catch (Win32Exception ex)
         {
-            _logger.LogError(ex, "Сбой действия питания (reboot={Reboot})", reboot);
-            return OperationResult.Fail($"Не удалось выполнить действие: {ex.Message} (код {ex.NativeErrorCode}). " +
-                                     "Проверьте, что пул приложения работает под учётной записью с правами администратора.");
+            _logger.LogError(ex, "Power action failed (reboot={Reboot})", reboot);
+            return OperationResult.Fail($"Failed to execute action: {ex.Message} (code {ex.NativeErrorCode}). " +
+                                     "Verify that the application pool runs under an account with administrator rights.");
         }
     }
 
@@ -60,15 +60,15 @@ public sealed class PowerService : IPowerService
                 int err = Marshal.GetLastWin32Error();
                 // 1116 = ERROR_NO_SHUTDOWN_IN_PROGRESS
                 if (err == 1116)
-                    return OperationResult.Fail("Нет запланированных действий питания для отмены");
+                    return OperationResult.Fail("There are no scheduled power actions to cancel");
                 throw new Win32Exception(err);
             }
-            return OperationResult.Ok("Запланированное действие питания отменено");
+            return OperationResult.Ok("Scheduled power action canceled");
         }
         catch (Win32Exception ex)
         {
-            _logger.LogError(ex, "Не удалось отменить действие питания");
-            return OperationResult.Fail($"Не удалось отменить: {ex.Message}");
+            _logger.LogError(ex, "Failed to cancel power action");
+            return OperationResult.Fail($"Failed to cancel: {ex.Message}");
         }
     }
 
@@ -97,7 +97,7 @@ public sealed class PowerService : IPowerService
 
             int last = Marshal.GetLastWin32Error();
             if (last == NativeMethods.ERROR_NOT_ALL_ASSIGNED)
-                throw new Win32Exception(last, "Привилегия SeShutdownPrivilege недоступна для текущей учётной записи");
+                throw new Win32Exception(last, "SeShutdownPrivilege is not available for the current account");
         }
         finally
         {

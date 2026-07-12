@@ -1,6 +1,6 @@
 ﻿namespace WinAdmin.Core.Models;
 
-/// <summary>Windows-служба.</summary>
+/// <summary>Windows service.</summary>
 public sealed record ServiceInfo
 {
     public required string Name { get; init; }
@@ -16,7 +16,7 @@ public sealed record ServiceInfo
     public string? Account { get; init; }
 }
 
-/// <summary>Действие над службой.</summary>
+/// <summary>Service action.</summary>
 public enum ServiceAction
 {
     Start,

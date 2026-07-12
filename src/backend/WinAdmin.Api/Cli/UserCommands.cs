@@ -23,13 +23,13 @@ public static class UserCommands
     // ── list ─────────────────────────────────────────────────────
     private static Command ListCommand(IServiceProvider provider)
     {
-        var cmd = new Command("list", "Список пользователей");
+        var cmd = new Command("list", "List users");
         cmd.SetHandler(async () =>
         {
             var users = await GetService(provider).ListAsync();
             if (!users.Any())
             {
-                Console.WriteLine("Пользователи не найдены.");
+                Console.WriteLine("No users found.");
                 return;
             }
             Console.WriteLine($"{"LOGIN",-20} {"SCOPES",-40} {"CREATED",-12} ACTIVE");
@@ -45,10 +45,10 @@ public static class UserCommands
     // ── add ──────────────────────────────────────────────────────
     private static Command AddCommand(IServiceProvider provider)
     {
-        var loginOpt = new Option<string>("--login", "Логин") { IsRequired = true };
-        var passwordOpt = new Option<string>("--password", "Пароль") { IsRequired = true };
-        var scopesOpt = new Option<string>("--scopes", () => "", "Scopes через запятую (например: admin или system.read,disks.read)");
-        var cmd = new Command("add", "Создать пользователя") { loginOpt, passwordOpt, scopesOpt };
+        var loginOpt = new Option<string>("--login", "Login") { IsRequired = true };
+        var passwordOpt = new Option<string>("--password", "Password") { IsRequired = true };
+        var scopesOpt = new Option<string>("--scopes", () => "", "Comma-separated scopes (for example: admin or system.read,disks.read)");
+        var cmd = new Command("add", "Create user") { loginOpt, passwordOpt, scopesOpt };
         cmd.SetHandler(async (login, password, scopesRaw) =>
         {
             var scopes = scopesRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
@@ -58,7 +58,7 @@ public static class UserCommands
                 Password = password,
                 Scopes = scopes,
             });
-            Console.WriteLine($"Создан пользователь: {dto.Login} (scopes: {string.Join(',', dto.Scopes)})");
+            Console.WriteLine($"Created user: {dto.Login} (scopes: {string.Join(',', dto.Scopes)})");
         }, loginOpt, passwordOpt, scopesOpt);
         return cmd;
     }
@@ -66,16 +66,16 @@ public static class UserCommands
     // ── password ─────────────────────────────────────────────────
     private static Command PasswordCommand(IServiceProvider provider)
     {
-        var loginArg = new Argument<string>("login", "Логин пользователя");
-        var passwordArg = new Argument<string>("password", "Новый пароль");
-        var cmd = new Command("password", "Сменить пароль") { loginArg, passwordArg };
+        var loginArg = new Argument<string>("login", "User login");
+        var passwordArg = new Argument<string>("password", "New password");
+        var cmd = new Command("password", "Change password") { loginArg, passwordArg };
         cmd.SetHandler(async (login, password) =>
         {
             var users = await GetService(provider).ListAsync();
             var user = users.FirstOrDefault(u => u.Login == login);
-            if (user is null) { Console.Error.WriteLine($"Пользователь '{login}' не найден."); return; }
+            if (user is null) { Console.Error.WriteLine($"User '{login}' was not found."); return; }
             await GetService(provider).ChangePasswordAsync(user.Id, password);
-            Console.WriteLine($"Пароль пользователя '{login}' изменён.");
+            Console.WriteLine($"Password for user '{login}' changed.");
         }, loginArg, passwordArg);
         return cmd;
     }
@@ -83,39 +83,39 @@ public static class UserCommands
     // ── scopes ───────────────────────────────────────────────────
     private static Command ScopesCommand(IServiceProvider provider)
     {
-        var loginArg = new Argument<string>("login", "Логин пользователя");
-        var scopesArg = new Argument<string>("scopes", "Scopes через запятую");
-        var cmd = new Command("scopes", "Изменить scopes") { loginArg, scopesArg };
+        var loginArg = new Argument<string>("login", "User login");
+        var scopesArg = new Argument<string>("scopes", "Comma-separated scopes");
+        var cmd = new Command("scopes", "Update scopes") { loginArg, scopesArg };
         cmd.SetHandler(async (login, scopesRaw) =>
         {
             var scopes = scopesRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             var users = await GetService(provider).ListAsync();
             var user = users.FirstOrDefault(u => u.Login == login);
-            if (user is null) { Console.Error.WriteLine($"Пользователь '{login}' не найден."); return; }
+            if (user is null) { Console.Error.WriteLine($"User '{login}' was not found."); return; }
             await GetService(provider).UpdateScopesAsync(user.Id, scopes);
-            Console.WriteLine($"Scopes пользователя '{login}' обновлены.");
+            Console.WriteLine($"Scopes for user '{login}' updated.");
         }, loginArg, scopesArg);
         return cmd;
     }
 
     // ── deactivate / activate ────────────────────────────────────
     private static Command DeactivateCommand(IServiceProvider provider) =>
-        SetActiveCommand(provider, "deactivate", "Деактивировать пользователя", false);
+        SetActiveCommand(provider, "deactivate", "Deactivate user", false);
 
     private static Command ActivateCommand(IServiceProvider provider) =>
-        SetActiveCommand(provider, "activate", "Активировать пользователя", true);
+        SetActiveCommand(provider, "activate", "Activate user", true);
 
     private static Command SetActiveCommand(IServiceProvider provider, string name, string desc, bool active)
     {
-        var loginArg = new Argument<string>("login", "Логин пользователя");
+        var loginArg = new Argument<string>("login", "User login");
         var cmd = new Command(name, desc) { loginArg };
         cmd.SetHandler(async (login) =>
         {
             var users = await GetService(provider).ListAsync();
             var user = users.FirstOrDefault(u => u.Login == login);
-            if (user is null) { Console.Error.WriteLine($"Пользователь '{login}' не найден."); return; }
+            if (user is null) { Console.Error.WriteLine($"User '{login}' was not found."); return; }
             await GetService(provider).SetActiveAsync(user.Id, active);
-            Console.WriteLine($"Пользователь '{login}' {(active ? "активирован" : "деактивирован")}.");
+            Console.WriteLine($"User '{login}' {(active ? "activated" : "deactivated")}.");
         }, loginArg);
         return cmd;
     }
@@ -123,15 +123,15 @@ public static class UserCommands
     // ── delete ───────────────────────────────────────────────────
     private static Command DeleteCommand(IServiceProvider provider)
     {
-        var loginArg = new Argument<string>("login", "Логин пользователя");
-        var cmd = new Command("delete", "Удалить пользователя") { loginArg };
+        var loginArg = new Argument<string>("login", "User login");
+        var cmd = new Command("delete", "Delete user") { loginArg };
         cmd.SetHandler(async (login) =>
         {
             var users = await GetService(provider).ListAsync();
             var user = users.FirstOrDefault(u => u.Login == login);
-            if (user is null) { Console.Error.WriteLine($"Пользователь '{login}' не найден."); return; }
+            if (user is null) { Console.Error.WriteLine($"User '{login}' was not found."); return; }
             await GetService(provider).DeleteAsync(user.Id);
-            Console.WriteLine($"Пользователь '{login}' удалён.");
+            Console.WriteLine($"User '{login}' deleted.");
         }, loginArg);
         return cmd;
     }
