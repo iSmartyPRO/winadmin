@@ -1,70 +1,70 @@
-﻿# Безопасность и доступ к API
+﻿# Keys, Scopes, and Audit
 
-## Аутентификация
+## Authentication
 
-Все эндпоинты, кроме `GET /health`, требуют заголовок:
+All endpoints except `GET /health` require this header:
 
 ```
-X-API-Key: sp_<секрет>
+X-API-Key: sp_<secret>
 ```
 
-UI хранит ключ в `localStorage` и шлёт его в том же заголовке (также поддерживается
-cookie `sp_key`). Ключ проверяется по **SHA-256-хешу** — сырой секрет в БД не хранится и
-показывается только один раз при создании.
+The UI stores the key in `localStorage` and sends it in the same header. The `sp_key`
+cookie is also supported. Keys are verified by **SHA-256 hash**; the raw secret is not
+stored in the database and is shown only once during creation.
 
-## Scopes (права)
+## Scopes (Permissions)
 
-Каждому ключу назначается набор scopes. Эндпоинт требует конкретный scope; ключ со
-scope `admin` проходит любые проверки.
+Each key is assigned a set of scopes. An endpoint requires a specific scope; a key
+with the `admin` scope passes every scope check.
 
-| Scope | Доступ |
+| Scope | Access |
 |-------|--------|
-| `system.read` | Информация о системе и метрики |
-| `disks.read` | Диски и тома |
-| `services.read` | Список служб |
-| `services.manage` | Управление службами |
-| `processes.read` | Список процессов |
-| `processes.manage` | Завершение процессов |
-| `printers.read` | Список принтеров |
-| `printers.manage` | Управление принтерами |
-| `power.manage` | Перезагрузка/выключение |
-| `admin` | Управление ключами, аудит, и неявно — всё остальное |
+| `system.read` | System information and metrics |
+| `disks.read` | Disks and volumes |
+| `services.read` | Service list |
+| `services.manage` | Service management |
+| `processes.read` | Process list |
+| `processes.manage` | Process termination |
+| `printers.read` | Printer list |
+| `printers.manage` | Printer management |
+| `power.manage` | Reboot and shutdown |
+| `admin` | Key management, audit, and implicitly everything else |
 
-**Принцип наименьших привилегий:** выдавайте внешним системам только нужные scopes.
-Например, системе мониторинга — `system.read`, `disks.read`; системе оркестрации,
-которая перезапускает службу, — `services.manage`.
+**Principle of least privilege:** give external systems only the scopes they need.
+For example, a monitoring system usually needs `system.read` and `disks.read`; an
+orchestration system that restarts a service needs `services.manage`.
 
-## Управление ключами
+## Key Management
 
-- UI: страница **API-ключи** (`/cp/apikeys`) — создание (выбор scopes и срока действия),
-  показ секрета один раз, отзыв.
+- UI: **API Keys** page (`/cp/apikeys`) for creation (scope and expiration selection),
+  one-time secret display, and revocation.
 - API: `GET/POST/DELETE /api/v1/apikeys` (scope `admin`).
-- Отозванный или просроченный ключ немедленно перестаёт работать (→ `401`).
+- A revoked or expired key stops working immediately (`401`).
 
-## Аудит
+## Audit
 
-Каждое управляющее действие и операции с ключами пишутся в журнал аудита:
-кто (имя ключа), что (action), объект (target), результат, детали, source IP, время.
+Every management action and every key operation is written to the audit log:
+who (key name), what (action), target object, result, details, source IP, and time.
 
-- UI: страница **Аудит** (`/cp/audit`).
+- UI: **Audit** page (`/cp/audit`).
 - API: `GET /api/v1/audit` (scope `admin`).
 
-## Сетевые меры
+## Network Controls
 
-- **Rate limiting:** 120 запросов в минуту на ключ/IP (фиксированное окно) → `429`.
-- **HTTPS-redirect** включён вне Development.
-- **CORS** по умолчанию закрыт; разрешённые источники задаются в конфиге:
+- **Rate limiting:** 120 requests per minute per key/IP (fixed window) returns `429`.
+- **HTTPS redirect** is enabled outside Development.
+- **CORS** is closed by default; allowed origins are set in configuration:
 
   ```json
   { "WinAdmin": { "CorsOrigins": [ "https://portal.example.com" ] } }
   ```
 
-## Рекомендации по харденингу
+## Hardening Recommendations
 
-1. Ограничьте доступ к порту приложения межсетевым экраном (только доверенные системы).
-2. Используйте HTTPS с валидным сертификатом.
-3. Храните БД (`WinAdmin.db`) вне каталога приложения, доступ — только сервисной учётке.
-4. Удалите `bootstrap-key.txt` после первичной настройки.
-5. Задавайте срок действия (`expiresAt`) для интеграционных ключей и ротируйте их.
-6. В продакшене ограничьте доступ к `/swagger` (обратный прокси/правила IIS) при
-   необходимости.
+1. Restrict access to the application port with a firewall so only trusted systems can reach it.
+2. Use HTTPS with a valid certificate.
+3. Store the database (`WinAdmin.db`) outside the application directory and grant access
+   only to the service account.
+4. Delete `bootstrap-key.txt` after initial setup.
+5. Set expiration dates (`expiresAt`) for integration keys and rotate them.
+6. In production, restrict access to `/swagger` with a reverse proxy or IIS rules if needed.

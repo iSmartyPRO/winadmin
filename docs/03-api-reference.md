@@ -1,18 +1,18 @@
-# Справочник API
+# API Reference
 
-Базовый URL: `http(s)://<host>:<port>/api/v1`
-Аутентификация: заголовок `X-API-Key: sp_<секрет>` (кроме `/health`).
-Интерактивная спецификация: `/swagger`, машиночитаемая: `/swagger/v1/swagger.json`.
+Base URL: `http(s)://<host>:<port>/api/v1`  
+Authentication: `X-API-Key: sp_<secret>` header, except for `/health`.  
+Interactive specification: `/swagger`; machine-readable specification: `/swagger/v1/swagger.json`.
 
-Коды ответов: `200` OK · `201` создано · `400` неверный запрос · `401` нет/неверный ключ ·
-`403` нет нужного scope · `404` не найдено · `409` действие не выполнено · `429` лимит запросов.
+Response codes: `200` OK · `201` created · `400` bad request · `401` missing/invalid key ·
+`403` missing required scope · `404` not found · `409` action failed · `429` rate limit.
 
 ---
 
-## Система
+## System
 
 ### `GET /system` — scope `system.read`
-Сводная информация о машине.
+Machine summary.
 
 ```json
 {
@@ -28,7 +28,7 @@
 ```
 
 ### `GET /system/metrics` — scope `system.read`
-Мгновенные метрики.
+Point-in-time metrics.
 
 ```json
 { "cpuUsagePercent": 7.6, "memoryTotalBytes": 16730009600, "memoryUsedBytes": 14500000000,
@@ -36,10 +36,10 @@
   "timestamp": "2026-06-23T12:00:00Z" }
 ```
 
-## Диски
+## Disks
 
 ### `GET /disks` — scope `disks.read`
-Физические диски с томами.
+Physical disks with volumes.
 
 ```json
 [ { "model": "SSSTC CL4-8D1024", "interfaceType": "SCSI", "mediaType": "SSD",
@@ -49,22 +49,22 @@
       "usedBytes": 457866104832, "usedPercent": 44.8 } ] } ]
 ```
 
-## Службы
+## Services
 
 ### `GET /services` — scope `services.read`
 ```json
-[ { "name": "Spooler", "displayName": "Диспетчер печати", "status": "Running",
+[ { "name": "Spooler", "displayName": "Print Spooler", "status": "Running",
     "startType": "Auto", "canStop": true, "canPauseAndContinue": false, "account": "LocalSystem" } ]
 ```
 
 ### `POST /services/{name}/{action}` — scope `services.manage`
-`action` ∈ `start` | `stop` | `restart`. Ответ: `OperationResult` (`200` или `409`).
+`action` is one of `start` | `stop` | `restart`. Response: `OperationResult` (`200` or `409`).
 
 ```json
-{ "success": true, "message": "Служба 'Spooler' перезапущена" }
+{ "success": true, "message": "Service 'Spooler' restarted" }
 ```
 
-## Процессы
+## Processes
 
 ### `GET /processes` — scope `processes.read`
 ```json
@@ -73,9 +73,9 @@
 ```
 
 ### `DELETE /processes/{pid}` — scope `processes.manage`
-Завершает процесс (с дочерним деревом). Ответ: `OperationResult`.
+Terminates the process, including its child process tree. Response: `OperationResult`.
 
-## Принтеры
+## Printers
 
 ### `GET /printers` — scope `printers.read`
 ```json
@@ -84,39 +84,39 @@
 ```
 
 ### `POST /printers/{name}/{action}` — scope `printers.manage`
-`action` ∈ `pause` | `resume` | `purge`. Ответ: `OperationResult`.
+`action` is one of `pause` | `resume` | `purge`. Response: `OperationResult`.
 
-## Питание
+## Power
 
 ### `POST /power/reboot` · `POST /power/shutdown` — scope `power.manage`
-Тело (опционально):
+Optional body:
 
 ```json
-{ "delaySeconds": 30, "comment": "Плановое обслуживание", "force": false }
+{ "delaySeconds": 30, "comment": "Scheduled maintenance", "force": false }
 ```
 
 ### `POST /power/cancel` — scope `power.manage`
-Отменяет запланированное действие. Ответ: `OperationResult`.
+Cancels the scheduled action. Response: `OperationResult`.
 
-## Администрирование
+## Administration
 
 ### `GET /apikeys` · `GET /apikeys/scopes` · `POST /apikeys` · `DELETE /apikeys/{id}` — scope `admin`
-Создание:
+Create a key:
 
 ```json
-// Запрос
+// Request
 { "name": "monitoring", "scopes": ["system.read","disks.read"], "expiresAt": "2027-01-01T00:00:00Z" }
-// Ответ 201
+// 201 Response
 { "key": { "id": "...", "name": "monitoring", "scopes": [...], "hint": "Ab12" },
-  "plaintextKey": "sp_..." }   // показывается один раз
+  "plaintextKey": "sp_..." }   // shown once
 ```
 
-### `GET /audit?limit=200&actor=<имя>` — scope `admin`
-Записи журнала аудита (по убыванию времени).
+### `GET /audit?limit=200&actor=<name>` — scope `admin`
+Audit log entries in descending time order.
 
-## Служебное
+## Service
 
-### `GET /health` — без ключа
+### `GET /health` — no key required
 ```json
 { "status": "ok", "machine": "WS-01", "time": "2026-06-23T12:00:00Z" }
 ```
