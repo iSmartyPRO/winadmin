@@ -1,6 +1,6 @@
 import { themeQuartz } from 'ag-grid-community'
 
-// Единая тёмная тема AG Grid v35 (Theming API), согласованная с AntD.
+// Unified dark AG Grid v35 theme (Theming API), aligned with AntD.
 export const gridTheme = themeQuartz.withParams({
   backgroundColor: '#161b22',
   foregroundColor: '#e6edf3',

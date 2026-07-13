@@ -1,4 +1,5 @@
 import { Alert, App, Button, Drawer, Progress, Space, Spin, Tag, Typography } from 'antd'
+import { useTranslation } from 'react-i18next'
 import type { SoftwareJob } from '../api/types'
 
 const { Paragraph, Text } = Typography
@@ -23,19 +24,6 @@ const statusColor: Record<SoftwareJob['status'], string> = {
   Failed: 'error',
 }
 
-const typeLabel: Record<SoftwareJob['type'], string> = {
-  UninstallApp: 'Удаление приложения',
-  UninstallUpdate: 'Удаление обновления',
-  RollbackUpdate: 'Откат обновления',
-}
-
-const statusLabel: Record<SoftwareJob['status'], string> = {
-  Queued: 'В очереди',
-  Running: 'Выполняется',
-  Succeeded: 'Завершено',
-  Failed: 'Ошибка',
-}
-
 const isTerminal = (job: SoftwareJob) => job.status === 'Succeeded' || job.status === 'Failed'
 const needsReboot = (message: string) => /reboot|restart|перезагруз/i.test(message)
 
@@ -45,6 +33,7 @@ export default function SoftwareOperationDrawer({
   onClose,
   onMinimize,
 }: SoftwareOperationDrawerProps) {
+  const { t } = useTranslation(['pages', 'common'])
   const { modal } = App.useApp()
   const running = job?.status === 'Queued' || job?.status === 'Running'
   const failed = job?.status === 'Failed'
@@ -52,13 +41,26 @@ export default function SoftwareOperationDrawer({
   const showIndeterminateHint = running && job?.progressPercent == null
   const showRebootAlert = job?.status === 'Succeeded' && needsReboot(job.statusMessage)
 
+  const typeLabel: Record<SoftwareJob['type'], string> = {
+    UninstallApp: t('softwareJob.uninstallApp'),
+    UninstallUpdate: t('softwareJob.uninstallUpdate'),
+    RollbackUpdate: t('softwareJob.rollbackUpdate'),
+  }
+
+  const statusLabel: Record<SoftwareJob['status'], string> = {
+    Queued: t('softwareJob.queued'),
+    Running: t('softwareJob.running'),
+    Succeeded: t('softwareJob.succeeded'),
+    Failed: t('softwareJob.failed'),
+  }
+
   const requestClose = () => {
     if (running) {
       modal.confirm({
-        title: 'Операция ещё выполняется',
-        content: 'Скрыть панель? Опрос статуса продолжится в фоне.',
-        okText: 'Скрыть',
-        cancelText: 'Отмена',
+        title: t('softwareJob.stillRunningTitle'),
+        content: t('softwareJob.stillRunningContent'),
+        okText: t('softwareJob.hide'),
+        cancelText: t('common:actions.cancel'),
         onOk: onMinimize,
       })
       return
@@ -69,16 +71,16 @@ export default function SoftwareOperationDrawer({
 
   return (
     <Drawer
-      title={job?.targetName ?? 'Операция'}
+      title={job?.targetName ?? t('softwareJob.operation')}
       placement="right"
       width={400}
       open={open}
       onClose={requestClose}
       footer={(
         <Space style={{ display: 'flex', justifyContent: 'flex-end' }}>
-          {running && <Button onClick={onMinimize}>Свернуть</Button>}
+          {running && <Button onClick={onMinimize}>{t('softwareJob.minimize')}</Button>}
           <Button type={job && isTerminal(job) ? 'primary' : 'default'} onClick={requestClose}>
-            Закрыть
+            {t('softwareJob.close')}
           </Button>
         </Space>
       )}
@@ -98,22 +100,22 @@ export default function SoftwareOperationDrawer({
           {showIndeterminateHint && (
             <Space>
               <Spin size="small" />
-              <Text type="secondary">Ожидание обновления прогресса...</Text>
+              <Text type="secondary">{t('softwareJob.waitingProgress')}</Text>
             </Space>
           )}
 
           <Paragraph>{job.statusMessage}</Paragraph>
 
           {failed && job.error && (
-            <Alert type="error" showIcon message="Операция завершилась с ошибкой" description={job.error} />
+            <Alert type="error" showIcon message={t('softwareJob.failedAlert')} description={job.error} />
           )}
 
           {showRebootAlert && (
-            <Alert type="warning" showIcon message="Может потребоваться перезагрузка" description={job.statusMessage} />
+            <Alert type="warning" showIcon message={t('softwareJob.rebootAlert')} description={job.statusMessage} />
           )}
         </Space>
       ) : (
-        <Text type="secondary">Нет активной операции.</Text>
+        <Text type="secondary">{t('softwareJob.noActive')}</Text>
       )}
     </Drawer>
   )

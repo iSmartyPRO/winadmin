@@ -10,7 +10,7 @@ export function formatRate(bytesPerSec: number): string {
   return `${formatBytes(bytesPerSec)}/s`
 }
 
-/** Парсит .NET TimeSpan ("d.hh:mm:ss" или "hh:mm:ss") в человекочитаемую строку. */
+/** Parses .NET TimeSpan ("d.hh:mm:ss" or "hh:mm:ss") into a readable string. */
 export function formatUptime(ts?: string): string {
   if (!ts) return '—'
   const dayMatch = ts.match(/^(?:(\d+)\.)?(\d{2}):(\d{2}):(\d{2})/)
@@ -20,19 +20,19 @@ export function formatUptime(ts?: string): string {
   const hours = parseInt(h, 10)
   const mins = parseInt(m, 10)
   const parts: string[] = []
-  if (days) parts.push(`${days} д`)
-  if (hours) parts.push(`${hours} ч`)
-  parts.push(`${mins} мин`)
+  if (days) parts.push(`${days} d`)
+  if (hours) parts.push(`${hours} h`)
+  parts.push(`${mins} min`)
   return parts.join(' ')
 }
 
 export function formatDateTime(iso?: string): string {
   if (!iso) return '—'
   const d = new Date(iso)
-  return d.toLocaleString('ru-RU')
+  return d.toLocaleString('en-US')
 }
 
-/** Цвет полосы заполнения: зелёный → жёлтый → красный. */
+/** Usage bar color: green to yellow to red. */
 export function usageColor(percent: number): string {
   if (percent >= 90) return '#ff4d4f'
   if (percent >= 75) return '#faad14'

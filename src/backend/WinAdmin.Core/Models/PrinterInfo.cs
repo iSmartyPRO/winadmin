@@ -1,6 +1,6 @@
 ﻿namespace WinAdmin.Core.Models;
 
-/// <summary>Принтер и состояние его очереди.</summary>
+/// <summary>Printer and queue status.</summary>
 public sealed record PrinterInfo
 {
     public required string Name { get; init; }
@@ -14,11 +14,11 @@ public sealed record PrinterInfo
     /// <summary>Idle, Printing, Paused, Error, …</summary>
     public string Status { get; init; } = "Unknown";
 
-    /// <summary>Количество заданий в очереди.</summary>
+    /// <summary>Number of queued jobs.</summary>
     public int QueuedJobs { get; init; }
 }
 
-/// <summary>Действие над принтером.</summary>
+/// <summary>Printer action.</summary>
 public enum PrinterAction
 {
     Pause,

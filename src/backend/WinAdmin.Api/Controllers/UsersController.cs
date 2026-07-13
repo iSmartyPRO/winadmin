@@ -6,7 +6,7 @@ using WinAdmin.Core.Security;
 
 namespace WinAdmin.Api.Controllers;
 
-/// <summary>Управление пользователями (требует scope admin).</summary>
+/// <summary>User management (requires the admin scope).</summary>
 [Authorize(Policy = "scope:" + Scopes.Admin)]
 [Route("api/v1/users")]
 public sealed class UsersController : WinAdminControllerBase
@@ -15,13 +15,13 @@ public sealed class UsersController : WinAdminControllerBase
 
     public UsersController(IUserService users) => _users = users;
 
-    /// <summary>Список пользователей.</summary>
+    /// <summary>List users.</summary>
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<UserDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<UserDto>>> List(CancellationToken ct)
         => Ok(await _users.ListAsync(ct));
 
-    /// <summary>Создать пользователя.</summary>
+    /// <summary>Create a user.</summary>
     [HttpPost]
     [ProducesResponseType(typeof(UserDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -34,32 +34,32 @@ public sealed class UsersController : WinAdminControllerBase
         }
         catch (Exception ex) when (ex.Message.Contains("UNIQUE") || ex.Message.Contains("unique"))
         {
-            return Conflict(new { message = $"Пользователь '{request.Login}' уже существует" });
+            return Conflict(new { message = $"User '{request.Login}' already exists" });
         }
     }
 
-    /// <summary>Изменить scopes.</summary>
+    /// <summary>Update scopes.</summary>
     [HttpPut("{id}/scopes")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UpdateScopes(string id, [FromBody] UpdateScopesRequest request, CancellationToken ct)
         => await _users.UpdateScopesAsync(id, request.Scopes, ct) ? NoContent() : NotFound();
 
-    /// <summary>Сменить пароль.</summary>
+    /// <summary>Change the password.</summary>
     [HttpPut("{id}/password")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ChangePassword(string id, [FromBody] ChangePasswordRequest request, CancellationToken ct)
         => await _users.ChangePasswordAsync(id, request.NewPassword, ct) ? NoContent() : NotFound();
 
-    /// <summary>Активировать / деактивировать.</summary>
+    /// <summary>Activate or deactivate.</summary>
     [HttpPut("{id}/active")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SetActive(string id, [FromBody] SetActiveRequest request, CancellationToken ct)
         => await _users.SetActiveAsync(id, request.IsActive, ct) ? NoContent() : NotFound();
 
-    /// <summary>Удалить пользователя.</summary>
+    /// <summary>Delete a user.</summary>
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

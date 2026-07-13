@@ -8,7 +8,7 @@ using WinAdmin.Infrastructure.Storage;
 
 namespace WinAdmin.Infrastructure.Security;
 
-/// <summary>Управление API-ключами: создание, проверка (по хешу), отзыв, bootstrap.</summary>
+/// <summary>API key management: creation, validation (by hash), revocation, and bootstrap.</summary>
 public sealed class ApiKeyService : IApiKeyService
 {
     private const string KeyPrefix = "sp_";
@@ -41,7 +41,7 @@ public sealed class ApiKeyService : IApiKeyService
         };
         _db.ApiKeys.Add(entity);
         await _db.SaveChangesAsync(ct);
-        _logger.LogInformation("Создан API-ключ {Name} ({Id}) со scopes: {Scopes}", entity.Name, entity.Id, entity.Scopes);
+        _logger.LogInformation("Created API key {Name} ({Id}) with scopes: {Scopes}", entity.Name, entity.Id, entity.Scopes);
         return new CreatedApiKey { Key = ToDto(entity), PlaintextKey = raw };
     }
 
@@ -51,7 +51,7 @@ public sealed class ApiKeyService : IApiKeyService
         if (entity is null) return false;
         entity.IsRevoked = true;
         await _db.SaveChangesAsync(ct);
-        _logger.LogInformation("Отозван API-ключ {Id}", id);
+        _logger.LogInformation("Revoked API key {Id}", id);
         return true;
     }
 
@@ -90,7 +90,7 @@ public sealed class ApiKeyService : IApiKeyService
         };
         _db.ApiKeys.Add(entity);
         await _db.SaveChangesAsync(ct);
-        _logger.LogWarning("Создан стартовый admin-ключ '{Name}'. Сохраните его и создайте рабочие ключи.", entity.Name);
+        _logger.LogWarning("Created bootstrap admin key '{Name}'. Save it and create production keys.", entity.Name);
         return raw;
     }
 

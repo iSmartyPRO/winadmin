@@ -29,15 +29,15 @@ if (args.Length > 0 && args[0] == "user")
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
     Args = args,
-    // Для запуска как Windows Service рабочий каталог службы — System32,
-    // поэтому фиксируем content root на папке приложения (wwwroot, appsettings, БД).
+    // When running as a Windows Service, the service working directory is System32,
+    // so pin the content root to the app folder (wwwroot, appsettings, DB).
     ContentRootPath = AppContext.BaseDirectory,
 });
 
-// Включает интеграцию с SCM (отклик на старт/стоп). No-op при запуске как консоль или под IIS.
+// Enables SCM integration (start/stop handling). No-op when running as a console app or under IIS.
 builder.Host.UseWindowsService();
 
-// ── Конфигурация ────────────────────────────────────────────────
+// ── Configuration ────────────────────────────────────────────────
 string? configuredDbPath = builder.Configuration["WinAdmin:DatabasePath"];
 string dbPath = string.IsNullOrWhiteSpace(configuredDbPath)
     ? Path.Combine(AppContext.BaseDirectory, "WinAdmin.db")
@@ -53,13 +53,13 @@ if (string.IsNullOrWhiteSpace(jwtOptions.Secret))
     System.Security.Cryptography.RandomNumberGenerator.Fill(bytes);
     jwtOptions.Secret = Convert.ToBase64String(bytes);
     Console.WriteLine("════════════════════════════════════════════════════");
-    Console.WriteLine("JWT Secret не задан — используется временный ключ.");
-    Console.WriteLine("При перезапуске все сессии будут сброшены.");
-    Console.WriteLine($"Задайте переменную окружения: WinAdmin__Jwt__Secret={jwtOptions.Secret}");
+    Console.WriteLine("JWT Secret is not configured; using a temporary key.");
+    Console.WriteLine("All sessions will be reset after restart.");
+    Console.WriteLine($"Set the environment variable: WinAdmin__Jwt__Secret={jwtOptions.Secret}");
     Console.WriteLine("════════════════════════════════════════════════════");
 }
 
-// ── Сервисы ─────────────────────────────────────────────────────
+// ── Services ────────────────────────────────────────────────────
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
@@ -140,21 +140,21 @@ builder.Services.AddSwaggerGen(c =>
     {
         Title = "WinAdmin API",
         Version = "v1",
-        Description = "API мониторинга и управления Windows-машиной.",
+        Description = "API for monitoring and managing a Windows machine.",
     });
     c.AddSecurityDefinition(ApiKeyDefaults.Scheme, new OpenApiSecurityScheme
     {
         Name = ApiKeyDefaults.HeaderName,
         Type = SecuritySchemeType.ApiKey,
         In = ParameterLocation.Header,
-        Description = "API-ключ в заголовке X-API-Key",
+        Description = "API key in the X-API-Key header",
     });
     c.AddSecurityDefinition(JwtBearerDefaults.AuthenticationScheme, new OpenApiSecurityScheme
     {
         Type = SecuritySchemeType.Http,
         Scheme = "bearer",
         BearerFormat = "JWT",
-        Description = "JWT token из POST /api/v1/auth/login",
+        Description = "JWT token from POST /api/v1/auth/login",
     });
     c.AddSecurityRequirement(doc => new OpenApiSecurityRequirement
     {
@@ -166,7 +166,7 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
-// ── База данных + bootstrap ──────────────────────────────────────
+// ── Database + bootstrap ─────────────────────────────────────────
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<WinAdminDbContext>();
@@ -178,21 +178,21 @@ using (var scope = app.Services.CreateScope())
     {
         string file = Path.Combine(AppContext.BaseDirectory, "bootstrap-key.txt");
         await File.WriteAllTextAsync(file, raw);
-        app.Logger.LogWarning("Создан стартовый admin API-ключ: {Key}", raw);
-        app.Logger.LogWarning("Сохранён в {File}. Удалите файл после копирования.", file);
+        app.Logger.LogWarning("Created bootstrap admin API key: {Key}", raw);
+        app.Logger.LogWarning("Saved to {File}. Delete the file after copying it.", file);
     }
 
     var users = scope.ServiceProvider.GetRequiredService<IUserService>();
     if (!await users.AnyAsync())
     {
         app.Logger.LogWarning("════════════════════════════════════════════════════");
-        app.Logger.LogWarning("Пользователи не созданы. Создайте первого пользователя:");
-        app.Logger.LogWarning("WinAdmin.exe user add --login admin --password <пароль> --scopes admin");
+        app.Logger.LogWarning("No users have been created. Create the first user:");
+        app.Logger.LogWarning("WinAdmin.exe user add --login admin --password <password> --scopes admin");
         app.Logger.LogWarning("════════════════════════════════════════════════════");
     }
 }
 
-// ── Конвейер ────────────────────────────────────────────────────
+// ── Pipeline ─────────────────────────────────────────────────────
 if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 
@@ -218,5 +218,5 @@ app.MapFallbackToFile("index.html");
 app.Run();
 return 0;
 
-/// <summary>Точка входа (public для интеграционных тестов).</summary>
+/// <summary>Entry point (public for integration tests).</summary>
 public partial class Program { }

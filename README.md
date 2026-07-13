@@ -1,24 +1,24 @@
 ﻿# WinAdmin
 
-Автономное веб-приложение для **мониторинга и управления Windows-машиной** (рабочей
-станцией или сервером). Один экземпляр на машину; управляет локальной системой и
-предоставляет REST API для интеграции с внешними системами.
+Standalone web app for **monitoring and managing a Windows machine** (workstation
+or server). One instance per machine; manages the local system and exposes a REST
+API for integration with external systems.
 
-Репозиторий: https://github.com/iSmartyPRO/winadmin
+Repository: https://github.com/iSmartyPRO/winadmin
 
-- Техническая информация: ОС, CPU, RAM, BIOS, сеть
-- Диски и разделы с заполнением
-- Live-метрики CPU/память/сеть
-- Управление: службы, процессы, принтеры, питание
-- Software: установленные приложения и обновления Windows, удаление с прогрессом
-- REST API с ключами и гранулярными scopes, аудит действий
-- Swagger + гайды интеграции
+- Technical information: OS, CPU, RAM, BIOS, network
+- Disks and partitions with usage details
+- Live CPU, memory, and network metrics
+- Management: services, processes, printers, power
+- Software: installed applications and Windows updates, uninstall with progress
+- REST API with keys, granular scopes, and action auditing
+- Swagger plus integration guides
 
-## Стек
+## Stack
 
 ASP.NET Core 10 (C#) · WMI/CIM · EF Core + SQLite · React 19 + Ant Design + AG Grid + Recharts
 
-## Структура
+## Layout
 
 ```
 WinAdmin/
@@ -28,37 +28,37 @@ WinAdmin/
 │   │   ├── WinAdmin.Core
 │   │   └── WinAdmin.Infrastructure
 │   ├── frontend/       # React SPA (TypeScript + Vite)
-│   └── tests/          # xUnit тесты
-├── releases/           # Скрипты сборки, установки, готовые пакеты
-└── docs/               # Документация
+│   └── tests/          # xUnit tests
+├── releases/           # Build scripts, install scripts, release packages
+└── docs/               # Documentation
 ```
 
-## Разработка
+## Development
 
 ```powershell
-# Backend (Kestrel на 5099)
+# Backend (Kestrel on 5099)
 $env:ASPNETCORE_ENVIRONMENT='Development'
 dotnet run --project src/backend/WinAdmin.Api --urls http://localhost:5099
 
-# Frontend (Vite dev, проксирует /api на backend)
+# Frontend (Vite dev, proxies /api to the backend)
 npm --prefix src/frontend install
 npm --prefix src/frontend run dev        # http://localhost:5188
 ```
 
-Стартовый admin-ключ создаётся при первом запуске и сохраняется в `bootstrap-key.txt`
-рядом с приложением.
+The initial admin key is created on first startup and saved in `bootstrap-key.txt`
+next to the application.
 
-## Скачать готовый релиз
+## Download a Release Build
 
-Готовый ZIP (~150 МБ, self-contained, Windows x64):  
+Ready-to-use ZIP (~150 MB, self-contained, Windows x64):  
 **https://github.com/iSmartyPRO/winadmin/releases**
 
-Полная инструкция для конечных компьютеров (скрипты + copy-paste):  
+Full instructions for target machines (scripts plus copy/paste commands):  
 **[releases/package/docs/github-releases.md](releases/package/docs/github-releases.md)**
 
-### Быстрая установка на сервере
+### Quick Server Install
 
-PowerShell **от имени администратора**:
+Run PowerShell **as Administrator**:
 
 ```powershell
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -70,150 +70,152 @@ Invoke-WebRequest "$base/install-from-github.ps1" -OutFile "$dir\install-from-gi
 & "$dir\install-from-github.ps1" -Port 8080
 ```
 
-Создать пользователя:
+Create a user:
 
 ```powershell
 cd C:\apps\WinAdmin
 .\WinAdmin.exe user add --login admin --password "YourPassword" --scopes admin
 ```
 
-### Обновление
+### Update
 
 ```powershell
 cd C:\apps\WinAdmin
 .\update-release.ps1 -Port 8080
 ```
 
-### WinAdmin.Ctl (GUI-утилита)
+### WinAdmin.Ctl (GUI Utility)
 
-Автономный `WinAdmin.Ctl.exe` (нативный, ~2 МБ, без зависимостей) — установка, обновление,
-управление службой и пользователями через окно. Сборка и инструкция: [releases/ctl/README.md](releases/ctl/README.md).
+Standalone `WinAdmin.Ctl.exe` (native, ~2 MB, no dependencies) handles installation,
+updates, service management, and user management from a window. Build and usage
+instructions: [releases/ctl/README.md](releases/ctl/README.md).
 
-### Публикация нового релиза (разработчик)
+### Publish a New Release (Developer)
 
 ```powershell
 git tag v1.0.1
 git push origin v1.0.1
 ```
 
-См. также [releases/README.md](releases/README.md).
+See also [releases/README.md](releases/README.md).
 
-## Сборка пакета для переноса (без зависимостей на целевой машине)
+## Build a Portable Package (No Dependencies on the Target Machine)
 
 ```powershell
-.\releases\build.ps1                             # → releases/dist/
-.\releases\build.ps1 -OutputPath releases\v1.0.0 # версионированная папка
-.\releases\build.ps1 -OutputPath C:\MyBuild      # своя папка
+.\releases\build.ps1                             # -> releases/dist/
+.\releases\build.ps1 -OutputPath releases\v1.0.0 # versioned folder
+.\releases\build.ps1 -OutputPath C:\MyBuild      # custom folder
 ```
 
-Готовый пакет (~150 МБ) **не коммитится в git** — собирается скриптом.  
-См. [releases/README.md](releases/README.md).
+The ready package (~150 MB) is **not committed to git**; it is produced by the build
+script. See [releases/README.md](releases/README.md).
 
-Скопируйте папку на любую Windows-машину и запустите:
+Copy the folder to any Windows machine and run:
 
 ```powershell
-# Напрямую — нулевые зависимости
+# Direct launch with zero dependencies
 .\WinAdmin.exe --urls http://localhost:8080
 
-# Как Windows Service
+# As a Windows Service
 sc.exe create WinAdmin binPath="C:\apps\WinAdmin\WinAdmin.exe --urls http://localhost:8080"
 sc.exe start WinAdmin
 ```
 
-## Тесты
+## Tests
 
 ```powershell
 dotnet test
 ```
 
-## Журналы Windows: размер журнала Security
+## Windows Logs: Security Log Size
 
-Пресет **«Авторизация»** читает журнал `Security`. По умолчанию Windows хранит его в
-режиме **Circular** с лимитом **20 МБ** — при заполнении старые записи перезаписываются.
-На активной машине это часто даёт охват **минут или часов**, а не дней: фильтр «30 дней»
-в WinAdmin не вернёт события, которых уже нет на диске.
+The **Authorization** preset reads the `Security` log. By default, Windows stores it
+in **Circular** mode with a **20 MB** limit. When the log fills up, older entries are
+overwritten. On an active machine this often means the log covers **minutes or hours**,
+not days: a "30 days" filter in WinAdmin cannot return events that have already been
+removed from disk.
 
-Чтение `Security` требует запуска WinAdmin **от имени администратора** (иначе API вернёт
-403).
+Reading `Security` requires running WinAdmin **as Administrator**; otherwise the API
+returns `403`.
 
-### Проверить текущие настройки
+### Check Current Settings
 
 ```powershell
-# wevtutil (встроенная утилита)
+# wevtutil (built-in utility)
 wevtutil gl Security
 
-# или PowerShell
+# or PowerShell
 Get-WinEvent -ListLog Security | Select-Object LogName, LogMode, RecordCount,
   @{n='MaxSizeMB';e={[math]::Round($_.MaximumSizeInBytes/1MB,1)}},
   @{n='FileSizeMB';e={[math]::Round($_.FileSize/1MB,1)}}
 
-# самая старая и новая запись (реальный охват журнала)
+# Oldest and newest entries (actual log coverage)
 (Get-WinEvent -LogName Security -Oldest -MaxEvents 1).TimeCreated
 (Get-WinEvent -LogName Security -MaxEvents 1).TimeCreated
 ```
 
-### Увеличить размер (нужны права администратора)
+### Increase the Size (Administrator Rights Required)
 
-Размер задаётся в байтах (`/ms:`). Примеры готовых значений:
+The size is set in bytes (`/ms:`). Ready-to-use examples:
 
 ```powershell
-# 128 МБ  — заметно лучше дефолта, обычно хватает на рабочей станции
+# 128 MB - much better than the default and usually enough for a workstation
 wevtutil sl Security /ms:134217728
 
-# 512 МБ  — рекомендуемый минимум, если нужна история за дни
+# 512 MB - recommended minimum when you need several days of history
 wevtutil sl Security /ms:536870912
 
-# 1 ГБ    — для серверов или интенсивного аудита
+# 1 GB - for servers or heavy auditing
 wevtutil sl Security /ms:1073741824
 ```
 
-Тот же эффект через PowerShell:
+The same change through PowerShell:
 
 ```powershell
 Limit-EventLog -LogName Security -MaximumSize 512MB
 ```
 
-Проверка после изменения:
+Verify after changing the setting:
 
 ```powershell
 wevtutil gl Security | findstr /i "maxSize"
 Get-WinEvent -ListLog Security | Select-Object MaximumSizeInBytes, FileSize
 ```
 
-**Важно:** увеличение лимита не восстанавливает уже перезаписанные события — история
-начнёт накапливаться только с момента применения настройки.
+**Important:** increasing the limit does not restore events that were already
+overwritten. History starts accumulating from the moment the setting is applied.
 
-### Дополнительно (по желанию)
+### Optional
 
-Включить журнал, если отключён:
+Enable the log if it is disabled:
 
 ```powershell
 wevtutil sl Security /e:true
 ```
 
-Задать политику при заполнении (по умолчанию — перезапись, `Circular`):
+Set the retention policy when the log fills up (default is overwrite, `Circular`):
 
 ```powershell
-# перезаписывать старые (типично для Security)
+# Overwrite old entries (typical for Security)
 wevtutil sl Security /rt:true
 
-# не перезаписывать — новые события не пишутся, пока журнал полон (редко нужно)
+# Do not overwrite; new events are not written while the log is full (rarely needed)
 wevtutil sl Security /rt:false
 ```
 
-На нескольких машинах тот же лимит можно задать через GPO:
-**Конфигурация компьютера → Политики → Административные шаблоны →
-Компоненты Windows → Event Log Service → Security**.
+For multiple machines, the same limit can be set through Group Policy:
+**Computer Configuration → Policies → Administrative Templates →
+Windows Components → Event Log Service → Security**.
 
-## Развёртывание под IIS
+## Deploy Under IIS
 
-См. [docs/01-deploy-iis.md](docs/01-deploy-iis.md) и `releases/install.ps1`.
+See [docs/01-deploy-iis.md](docs/01-deploy-iis.md) and `releases/install.ps1`.
 
-## Документация
+## Documentation
 
-- [docs/00-overview.md](docs/00-overview.md) — обзор и архитектура
-- [docs/01-deploy-iis.md](docs/01-deploy-iis.md) — установка под IIS
-- [docs/02-security.md](docs/02-security.md) — ключи, scopes, аудит
-- [docs/03-api-reference.md](docs/03-api-reference.md) — справочник API
-- [docs/04-integration-guides.md](docs/04-integration-guides.md) — примеры интеграции
-- [docs/05-troubleshooting.md](docs/05-troubleshooting.md) — диагностика
+- [docs/00-overview.md](docs/00-overview.md) — overview and architecture
+- [docs/01-deploy-iis.md](docs/01-deploy-iis.md) — deploy under IIS
+- [docs/02-security.md](docs/02-security.md) — keys, scopes, and audit
+- [docs/03-api-reference.md](docs/03-api-reference.md) — API reference
+- [docs/04-integration-guides.md](docs/04-integration-guides.md) — integration examples
+- [docs/05-troubleshooting.md](docs/05-troubleshooting.md) — troubleshooting

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Badge, Button, Card, Col, Empty, Popconfirm, Row, Skeleton, Space, Tag, Typography, App } from 'antd'
 import {
   PrinterOutlined, PauseOutlined, CaretRightOutlined, DeleteOutlined, StarFilled,
@@ -15,6 +16,8 @@ const statusBadge: Record<string, 'success' | 'processing' | 'warning' | 'error'
 }
 
 export default function Printers() {
+  const { t } = useTranslation('pages')
+  const { t: tc } = useTranslation('common')
   const { data, loading, refresh } = useApi(api.printers)
   const { message } = App.useApp()
   const [busy, setBusy] = useState<string>()
@@ -26,7 +29,7 @@ export default function Printers() {
       r.success ? message.success(r.message) : message.error(r.message)
       await refresh(true)
     } catch (e) {
-      message.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Ошибка действия')
+      message.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? t('printers.actionFailed'))
     } finally {
       setBusy(undefined)
     }
@@ -34,11 +37,11 @@ export default function Printers() {
 
   return (
     <>
-      <PageHeader title="Принтеры" subtitle={data ? `${data.length} принтеров` : undefined} onRefresh={refresh} loading={loading} />
+      <PageHeader title={t('printers.title')} subtitle={data ? t('printers.subtitle', { count: data.length }) : undefined} onRefresh={refresh} loading={loading} />
       {loading && !data ? (
         <Skeleton active paragraph={{ rows: 4 }} />
       ) : !data?.length ? (
-        <Empty description="Принтеры не найдены" />
+        <Empty description={t('printers.empty')} />
       ) : (
         <Row gutter={[16, 16]}>
           {data.map((p) => (
@@ -49,21 +52,21 @@ export default function Printers() {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <Text strong ellipsis style={{ maxWidth: 180 }}>{p.name}</Text>
-                      {p.isDefault && <StarFilled style={{ color: '#f59e0b' }} title="По умолчанию" />}
+                      {p.isDefault && <StarFilled style={{ color: '#f59e0b' }} title={t('printers.default')} />}
                     </div>
                     <Text type="secondary" style={{ fontSize: 12 }} ellipsis>{p.driverName}</Text>
                     <div style={{ marginTop: 8 }}>
                       <Badge status={statusBadge[p.status] ?? 'default'} text={p.status} />
-                      {p.queuedJobs > 0 && <Tag color="blue" style={{ marginLeft: 8 }}>{p.queuedJobs} в очереди</Tag>}
-                      {p.workOffline && <Tag color="error" style={{ marginLeft: 8 }}>Не в сети</Tag>}
+                      {p.queuedJobs > 0 && <Tag color="blue" style={{ marginLeft: 8 }}>{t('printers.queued', { count: p.queuedJobs })}</Tag>}
+                      {p.workOffline && <Tag color="error" style={{ marginLeft: 8 }}>{t('printers.offline')}</Tag>}
                     </div>
                   </div>
                 </div>
                 <Space style={{ marginTop: 16 }} size={6}>
-                  <Button size="small" icon={<PauseOutlined />} loading={busy === p.name} onClick={() => act(p, 'pause')}>Пауза</Button>
-                  <Button size="small" icon={<CaretRightOutlined />} loading={busy === p.name} onClick={() => act(p, 'resume')}>Возобновить</Button>
-                  <Popconfirm title="Очистить очередь печати?" onConfirm={() => act(p, 'purge')} okText="Очистить" okButtonProps={{ danger: true }} cancelText="Отмена">
-                    <Button size="small" danger icon={<DeleteOutlined />} loading={busy === p.name}>Очередь</Button>
+                  <Button size="small" icon={<PauseOutlined />} loading={busy === p.name} onClick={() => act(p, 'pause')}>{t('printers.pause')}</Button>
+                  <Button size="small" icon={<CaretRightOutlined />} loading={busy === p.name} onClick={() => act(p, 'resume')}>{t('printers.resume')}</Button>
+                  <Popconfirm title={t('printers.confirmPurge')} onConfirm={() => act(p, 'purge')} okText={t('printers.purge')} okButtonProps={{ danger: true }} cancelText={tc('actions.cancel')}>
+                    <Button size="small" danger icon={<DeleteOutlined />} loading={busy === p.name}>{t('printers.queue')}</Button>
                   </Popconfirm>
                 </Space>
               </Card>

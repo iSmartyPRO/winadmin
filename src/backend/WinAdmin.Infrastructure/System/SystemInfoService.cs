@@ -9,8 +9,8 @@ using WinAdmin.Core.Models;
 namespace WinAdmin.Infrastructure.MachineInfo;
 
 /// <summary>
-/// Собирает техническую информацию о машине через WMI и .NET API.
-/// Регистрируется как singleton, чтобы переиспользовать счётчики производительности.
+/// Collects machine technical information through WMI and .NET APIs.
+/// Registered as a singleton to reuse performance counters.
 /// </summary>
 [SupportedOSPlatform("windows")]
 public sealed class SystemInfoService : ISystemInfoService, IDisposable
@@ -24,7 +24,7 @@ public sealed class SystemInfoService : ISystemInfoService, IDisposable
     {
         _logger = logger;
         _cpuCounter = new PerformanceCounter("Processor", "% Processor Time", "_Total", readOnly: true);
-        _cpuCounter.NextValue(); // первый вызов всегда 0 — «прогреваем»
+        _cpuCounter.NextValue(); // first call is always 0; warm it up
     }
 
     public SystemInfo GetSystemInfo()
@@ -38,7 +38,7 @@ public sealed class SystemInfoService : ISystemInfoService, IDisposable
         if (os?["LastBootUpTime"] is string lb && lb.Length >= 14)
         {
             try { lastBoot = ManagementDateTimeConverter.ToDateTime(lb); }
-            catch { /* формат может отличаться */ }
+            catch { /* format can differ */ }
         }
 
         return new SystemInfo
@@ -65,7 +65,7 @@ public sealed class SystemInfoService : ISystemInfoService, IDisposable
     public SystemMetrics GetMetrics()
     {
         var os = QueryFirst("SELECT FreePhysicalMemory, TotalVisibleMemorySize FROM Win32_OperatingSystem");
-        // значения в килобайтах
+        // values are in kilobytes
         long totalKb = AsLong(os, "TotalVisibleMemorySize");
         long freeKb = AsLong(os, "FreePhysicalMemory");
         long totalBytes = totalKb * 1024;
@@ -109,7 +109,7 @@ public sealed class SystemInfoService : ISystemInfoService, IDisposable
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Не удалось прочитать сетевые счётчики");
+            _logger.LogWarning(ex, "Failed to read network counters");
             return (0, 0);
         }
     }
@@ -151,7 +151,7 @@ public sealed class SystemInfoService : ISystemInfoService, IDisposable
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Ошибка WMI-запроса: {Query}", query);
+            _logger.LogWarning(ex, "WMI query failed: {Query}", query);
         }
         return null;
     }

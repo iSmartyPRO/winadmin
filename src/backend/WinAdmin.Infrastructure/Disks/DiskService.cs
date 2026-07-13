@@ -7,8 +7,8 @@ using WinAdmin.Core.Models;
 namespace WinAdmin.Infrastructure.Disks;
 
 /// <summary>
-/// Строит дерево «физический диск → разделы → логические тома» через WMI-ассоциации,
-/// чтобы отрисовать заполнение дисков как в проводнике Windows.
+/// Builds a physical disk -> partitions -> logical volumes tree through WMI associations
+/// so disk usage can be rendered like Windows Explorer.
 /// </summary>
 [SupportedOSPlatform("windows")]
 public sealed class DiskService : IDiskService
@@ -41,7 +41,7 @@ public sealed class DiskService : IDiskService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Не удалось перечислить физические диски");
+            _logger.LogError(ex, "Failed to list physical disks");
         }
         return result;
     }
@@ -51,8 +51,8 @@ public sealed class DiskService : IDiskService
         var volumes = new List<DiskVolume>();
         try
         {
-            // GetRelated обходит ассоциации напрямую — без ручного экранирования WQL,
-            // которое ломалось на DeviceID вида \\.\PHYSICALDRIVE0.
+            // GetRelated traverses associations directly without manual WQL escaping,
+            // which broke on DeviceID values like \\.\PHYSICALDRIVE0.
             foreach (ManagementObject partition in drive.GetRelated("Win32_DiskPartition").Cast<ManagementObject>())
             {
                 foreach (ManagementObject ld in partition.GetRelated("Win32_LogicalDisk").Cast<ManagementObject>())
@@ -73,7 +73,7 @@ public sealed class DiskService : IDiskService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Не удалось получить тома диска {Model}", drive["Model"]);
+            _logger.LogWarning(ex, "Failed to get volumes for disk {Model}", drive["Model"]);
         }
         return volumes;
     }

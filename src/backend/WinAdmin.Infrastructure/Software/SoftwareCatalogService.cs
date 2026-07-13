@@ -79,7 +79,7 @@ public sealed class SoftwareCatalogService : ISoftwareCatalogService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Не удалось перечислить установленные обновления");
+            _logger.LogError(ex, "Failed to enumerate installed updates");
         }
 
         return updates.Values
@@ -158,7 +158,7 @@ public sealed class SoftwareCatalogService : ISoftwareCatalogService
         {
             _logger.LogWarning(
                 ex,
-                "Не удалось прочитать реестр приложений {Hive}\\{Path} ({View})",
+                "Failed to read application registry {Hive}\\{Path} ({View})",
                 hive,
                 uninstallPath,
                 view);
@@ -170,7 +170,7 @@ public sealed class SoftwareCatalogService : ISoftwareCatalogService
         var packageManagerType = ResolvePackageManagerType();
         if (packageManagerType == null)
         {
-            _logger.LogWarning("AppX PackageManager API недоступен; каталог приложений будет построен без Store-пакетов");
+            _logger.LogWarning("AppX PackageManager API unavailable; application catalog will exclude Store packages");
             return;
         }
 
@@ -180,7 +180,7 @@ public sealed class SoftwareCatalogService : ISoftwareCatalogService
             var findPackages = packageManagerType.GetMethod("FindPackagesForUser", new[] { typeof(string) });
             if (packageManager == null || findPackages == null)
             {
-                _logger.LogWarning("AppX PackageManager API найден, но метод FindPackagesForUser недоступен");
+                _logger.LogWarning("AppX PackageManager API found, but FindPackagesForUser is unavailable");
                 return;
             }
 
@@ -195,7 +195,7 @@ public sealed class SoftwareCatalogService : ISoftwareCatalogService
         }
         catch (Exception ex) when (ex is TargetInvocationException or TypeLoadException or MissingMethodException or InvalidOperationException or UnauthorizedAccessException)
         {
-            _logger.LogWarning(ex, "Не удалось перечислить Store/AppX приложения");
+            _logger.LogWarning(ex, "Failed to enumerate Store/AppX applications");
         }
     }
 

@@ -6,7 +6,7 @@ using WinAdmin.Core.Security;
 
 namespace WinAdmin.Api.Controllers;
 
-/// <summary>Windows-службы: список и управление.</summary>
+/// <summary>Windows services: listing and management.</summary>
 public sealed class ServicesController : WinAdminControllerBase
 {
     private readonly IServiceControlService _services;
@@ -18,13 +18,13 @@ public sealed class ServicesController : WinAdminControllerBase
         _audit = audit;
     }
 
-    /// <summary>Список служб с состоянием и типом запуска.</summary>
+    /// <summary>List services with status and startup type.</summary>
     [HttpGet]
     [Authorize(Policy = "scope:" + Scopes.ServicesRead)]
     [ProducesResponseType(typeof(IReadOnlyList<ServiceInfo>), StatusCodes.Status200OK)]
     public ActionResult<IReadOnlyList<ServiceInfo>> Get() => Ok(_services.GetServices());
 
-    /// <summary>Управление службой: start, stop или restart.</summary>
+    /// <summary>Manage a service: start, stop, or restart.</summary>
     [HttpPost("{name}/{action}")]
     [Authorize(Policy = "scope:" + Scopes.ServicesManage)]
     [ProducesResponseType(typeof(OperationResult), StatusCodes.Status200OK)]
@@ -32,7 +32,7 @@ public sealed class ServicesController : WinAdminControllerBase
     public async Task<IActionResult> Control(string name, string action)
     {
         if (!Enum.TryParse<ServiceAction>(action, ignoreCase: true, out var parsed))
-            return BadRequest(OperationResult.Fail($"Неизвестное действие '{action}'. Допустимо: start, stop, restart"));
+            return BadRequest(OperationResult.Fail($"Unknown action '{action}'. Allowed: start, stop, restart"));
 
         var result = _services.Control(name, parsed);
         return await AuditedAsync(_audit, $"service.{parsed.ToString().ToLowerInvariant()}", name, result);

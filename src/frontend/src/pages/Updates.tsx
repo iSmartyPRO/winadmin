@@ -3,6 +3,7 @@ import { AgGridReact } from 'ag-grid-react'
 import type { ColDef } from 'ag-grid-community'
 import { App, Button, Input, Popconfirm, Space } from 'antd'
 import { DeleteOutlined, RollbackOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import { useApi } from '../hooks/useApi'
 import { useSoftwareJob } from '../hooks/useSoftwareJob'
@@ -13,6 +14,7 @@ import { defaultColDef, gridTheme } from '../components/grid'
 import { formatDateTime } from '../utils/format'
 
 export default function Updates() {
+  const { t } = useTranslation(['pages', 'common'])
   const { data, loading, refresh } = useApi(api.software.updates)
   const { message } = App.useApp()
   const [quickFilter, setQuickFilter] = useState('')
@@ -31,7 +33,8 @@ export default function Updates() {
       const nextJob = await api.software.uninstallUpdate(update.id)
       startPolling(nextJob)
     } catch (e) {
-      message.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Ошибка удаления')
+      message.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message
+        ?? t('updates.uninstallFailed'))
     }
   }
 
@@ -40,21 +43,22 @@ export default function Updates() {
       const nextJob = await api.software.rollbackUpdate(update.id)
       startPolling(nextJob)
     } catch (e) {
-      message.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Ошибка отката')
+      message.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message
+        ?? t('updates.rollbackFailed'))
     }
   }
 
   const columns = useMemo<ColDef<InstalledUpdate>[]>(() => [
     { field: 'kbArticle', headerName: 'KB', flex: 0.7, filter: 'agTextColumnFilter' },
-    { field: 'title', headerName: 'Обновление', flex: 2, filter: 'agTextColumnFilter' },
+    { field: 'title', headerName: t('updates.update'), flex: 2, filter: 'agTextColumnFilter' },
     {
       field: 'installedOn',
-      headerName: 'Установлено',
+      headerName: t('updates.installed'),
       flex: 0.9,
       valueFormatter: (p) => formatDateTime(p.value),
     },
     {
-      headerName: 'Действия',
+      headerName: t('updates.actions'),
       flex: 1,
       sortable: false,
       filter: false,
@@ -63,11 +67,11 @@ export default function Updates() {
         return (
           <Space size="small">
             <Popconfirm
-              title={`Удалить «${update.title}»?`}
-              description="Операция может занять несколько минут."
+              title={t('updates.uninstallConfirm', { title: update.title })}
+              description={t('updates.uninstallDescription')}
               onConfirm={() => uninstall(update)}
-              okText="Удалить"
-              cancelText="Отмена"
+              okText={t('updates.uninstall')}
+              cancelText={t('common:actions.cancel')}
               okButtonProps={{ danger: true }}
             >
               <Button
@@ -79,11 +83,11 @@ export default function Updates() {
               />
             </Popconfirm>
             <Popconfirm
-              title={`Откатить «${update.title}»?`}
-              description="Система может перезагрузиться после отката."
+              title={t('updates.rollbackConfirm', { title: update.title })}
+              description={t('updates.rollbackDescription')}
               onConfirm={() => rollback(update)}
-              okText="Откатить"
-              cancelText="Отмена"
+              okText={t('updates.rollback')}
+              cancelText={t('common:actions.cancel')}
             >
               <Button
                 size="small"
@@ -96,21 +100,21 @@ export default function Updates() {
         )
       },
     },
-  ], [])
+  ], [t])
 
-  const subtitle = data ? `${data.length} обновлений` : undefined
+  const subtitle = data ? t('updates.subtitle', { count: data.length }) : undefined
 
   return (
     <>
       <PageHeader
-        title="Обновления"
+        title={t('updates.title')}
         subtitle={subtitle}
         onRefresh={refresh}
         loading={loading}
         extra={(
           <Input.Search
             allowClear
-            placeholder="Поиск обновления"
+            placeholder={t('updates.searchPlaceholder')}
             style={{ width: 240 }}
             onChange={(e) => setQuickFilter(e.target.value)}
           />

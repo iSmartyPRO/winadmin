@@ -8,7 +8,7 @@ using WinAdmin.Core.Models;
 namespace WinAdmin.Infrastructure.Services;
 
 /// <summary>
-/// Читает список служб через WMI (Win32_Service) и управляет ими через ServiceController.
+/// Reads services through WMI (Win32_Service) and manages them through ServiceController.
 /// </summary>
 [SupportedOSPlatform("windows")]
 public sealed class ServiceControlService : IServiceControlService
@@ -42,7 +42,7 @@ public sealed class ServiceControlService : IServiceControlService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Не удалось перечислить службы");
+            _logger.LogError(ex, "Failed to list services");
         }
         return result.OrderBy(s => s.DisplayName).ToList();
     }
@@ -56,19 +56,19 @@ public sealed class ServiceControlService : IServiceControlService
             {
                 case ServiceAction.Start:
                     if (sc.Status is ServiceControllerStatus.Running)
-                        return OperationResult.Ok($"Служба '{serviceName}' уже запущена");
+                        return OperationResult.Ok($"Service '{serviceName}' is already running");
                     sc.Start();
                     sc.WaitForStatus(ServiceControllerStatus.Running, ActionTimeout);
-                    return OperationResult.Ok($"Служба '{serviceName}' запущена");
+                    return OperationResult.Ok($"Service '{serviceName}' started");
 
                 case ServiceAction.Stop:
                     if (sc.Status is ServiceControllerStatus.Stopped)
-                        return OperationResult.Ok($"Служба '{serviceName}' уже остановлена");
+                        return OperationResult.Ok($"Service '{serviceName}' is already stopped");
                     if (!sc.CanStop)
-                        return OperationResult.Fail($"Служба '{serviceName}' не допускает остановку");
+                        return OperationResult.Fail($"Service '{serviceName}' does not accept stop");
                     sc.Stop();
                     sc.WaitForStatus(ServiceControllerStatus.Stopped, ActionTimeout);
-                    return OperationResult.Ok($"Служба '{serviceName}' остановлена");
+                    return OperationResult.Ok($"Service '{serviceName}' stopped");
 
                 case ServiceAction.Restart:
                     if (sc.Status is not ServiceControllerStatus.Stopped)
@@ -78,20 +78,20 @@ public sealed class ServiceControlService : IServiceControlService
                     }
                     sc.Start();
                     sc.WaitForStatus(ServiceControllerStatus.Running, ActionTimeout);
-                    return OperationResult.Ok($"Служба '{serviceName}' перезапущена");
+                    return OperationResult.Ok($"Service '{serviceName}' restarted");
 
                 default:
-                    return OperationResult.Fail("Неизвестное действие");
+                    return OperationResult.Fail("Unknown action");
             }
         }
         catch (System.ServiceProcess.TimeoutException)
         {
-            return OperationResult.Fail($"Превышено время ожидания смены статуса службы '{serviceName}'");
+            return OperationResult.Fail($"Timed out waiting for service '{serviceName}' status to change");
         }
         catch (InvalidOperationException ex)
         {
-            _logger.LogWarning(ex, "Ошибка управления службой {Service}", serviceName);
-            return OperationResult.Fail($"Не удалось выполнить действие: {ex.Message}");
+            _logger.LogWarning(ex, "Service management failed for {Service}", serviceName);
+            return OperationResult.Fail($"Failed to execute action: {ex.Message}");
         }
     }
 }

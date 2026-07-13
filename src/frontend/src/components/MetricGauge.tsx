@@ -4,7 +4,7 @@ import { usageColor } from '../utils/format'
 
 const { Text } = Typography
 
-/** Радиальный гейдж загрузки (0–100%). */
+/** Radial usage gauge from 0 to 100%. */
 export default function MetricGauge({
   value, label, sublabel,
 }: {

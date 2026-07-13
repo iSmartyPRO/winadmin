@@ -1,0 +1,60 @@
+{
+  "appName": "WinAdmin",
+  "nav": {
+    "dashboard": "Dashboard",
+    "disks": "Disks",
+    "services": "Services",
+    "processes": "Processes",
+    "software": "Software",
+    "applications": "Applications",
+    "updates": "Updates",
+    "printers": "Printers",
+    "power": "Power",
+    "eventLogs": "Windows Event Logs",
+    "auth": "Authorization",
+    "securityAll": "Security (all events)",
+    "system": "System",
+    "application": "Application",
+    "powershell": "PowerShell",
+    "setup": "Software setup",
+    "customLog": "Custom log",
+    "users": "Users",
+    "apiKeys": "API keys",
+    "audit": "Audit",
+    "settings": "Settings",
+    "apiDocs": "API docs"
+  },
+  "header": {
+    "localMachine": "local machine",
+    "logout": "Sign out",
+    "logoutTooltip": "Sign out of your account"
+  },
+  "auth": {
+    "tagline": "Windows machine monitoring and management",
+    "login": "Login",
+    "password": "Password",
+    "loginRequired": "Enter login",
+    "passwordRequired": "Enter password",
+    "signIn": "Sign in",
+    "welcome": "Welcome!",
+    "loginError": "Sign-in failed",
+    "apiKey": "API key",
+    "apiKeyRequired": "Enter API key",
+    "accessGranted": "Access granted",
+    "keyInvalid": "Key is invalid or lacks permissions",
+    "bootstrapHint": "The initial admin key is created on first run and saved to bootstrap-key.txt next to the app."
+  },
+  "actions": {
+    "refresh": "Refresh",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "add": "Add",
+    "apply": "Apply",
+    "search": "Search"
+  },
+  "errors": {
+    "generic": "Something went wrong",
+    "loadFailed": "Failed to load data"
+  }
+}

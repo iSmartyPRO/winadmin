@@ -1,18 +1,18 @@
-# Журналы Windows — настройка на сервере
+# Windows Logs - Server Configuration
 
-## Права
+## Permissions
 
-- Журнал **Security** (пресет «Авторизация») читается только при запуске WinAdmin
-  **от имени администратора** или под учётной записью с правами чтения Security log.
-- Без прав API вернёт **403**.
+- The **Security** log ("Authorization" preset) can be read only when WinAdmin runs
+  **as Administrator** or under an account with rights to read the Security log.
+- Without the required rights, the API returns **403**.
 
-## Почему мало записей за «30 дней»
+## Why There Are Few Records for "30 Days"
 
-Журнал Security по умолчанию: **20 МБ**, режим **Circular** — старые события
-перезаписываются. Реальный охват может быть **минуты или часы**, не недели.
-Фильтр «30 дней» в WinAdmin показывает только то, что ещё есть на диске.
+The default Security log size is **20 MB**, and its mode is **Circular**, so old events
+are overwritten. Actual coverage can be **minutes or hours**, not weeks.
+The "30 days" filter in WinAdmin shows only the events still present on disk.
 
-## Проверка
+## Check
 
 ```powershell
 wevtutil gl Security
@@ -24,37 +24,36 @@ Get-WinEvent -ListLog Security | Select-Object LogMode, RecordCount,
 (Get-WinEvent -LogName Security -MaxEvents 1).TimeCreated
 ```
 
-## Увеличение размера (Server 2019)
+## Increase Size (Server 2019)
 
 ```powershell
-# 128 МБ
+# 128 MB
 wevtutil sl Security /ms:134217728
 
-# 512 МБ — рекомендуется для сервера
+# 512 MB - recommended for a server
 wevtutil sl Security /ms:536870912
 
-# 1 ГБ — интенсивный аудит
+# 1 GB - intensive auditing
 wevtutil sl Security /ms:1073741824
 
-# через PowerShell
+# through PowerShell
 Limit-EventLog -LogName Security -MaximumSize 512MB
 ```
 
-Проверка:
+Verify:
 
 ```powershell
 wevtutil gl Security | findstr /i maxSize
 ```
 
-Увеличение **не восстанавливает** уже удалённые события.
+Increasing the size **does not restore** already deleted events.
 
-## GPO (несколько серверов)
+## GPO (multiple servers)
 
-**Конфигурация компьютера → Административные шаблоны → Компоненты Windows →
-Event Log Service → Security** — задать максимальный размер.
+**Computer Configuration -> Administrative Templates -> Windows Components ->
+Event Log Service -> Security** - set the maximum size.
 
-## Пресет «Авторизация» в WinAdmin
+## "Authorization" Preset in WinAdmin
 
-Автоматически скрываются служебные входы (LogonType 3 и 5) и системные учётки
-(переключатель «Только пользователи»). Остаются реальные входы, выходы и изменения
-учётных записей.
+Service logons (LogonType 3 and 5) and system accounts are hidden automatically
+("Users only" toggle). Real sign-ins, sign-outs, and account changes remain visible.

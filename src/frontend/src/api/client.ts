@@ -10,7 +10,7 @@ import type {
   InstalledApp, InstalledUpdate, SoftwareJob,
 } from './types'
 
-// ── JWT storage (sessionStorage — очищается при закрытии вкладки) ──
+// JWT storage (sessionStorage clears when the tab closes)
 const TOKEN_KEY = 'wa_token'
 export const getStoredToken = () => sessionStorage.getItem(TOKEN_KEY) ?? ''
 export const setStoredToken = (token: string) => sessionStorage.setItem(TOKEN_KEY, token)
@@ -24,7 +24,7 @@ export const clearStoredKey = () => localStorage.removeItem(KEY_STORAGE)
 
 export const http = axios.create({ baseURL: '/api/v1' })
 
-// Request interceptor — добавляет JWT или API key
+// Request interceptor adds JWT or API key credentials.
 http.interceptors.request.use((config) => {
   const token = getStoredToken()
   if (token) {
@@ -36,12 +36,12 @@ http.interceptors.request.use((config) => {
   return config
 })
 
-// Флаг чтобы не делать несколько refresh одновременно
+// Prevent multiple refresh requests from running at the same time.
 let refreshPromise: Promise<string | null> | null = null
 
 export const authEvents = new EventTarget()
 
-// Response interceptor — при 401 пробует refresh
+// Response interceptor tries refresh on 401 responses.
 http.interceptors.response.use(
   (r) => r,
   async (error) => {
@@ -71,7 +71,7 @@ http.interceptors.response.use(
   },
 )
 
-// ── Эндпоинты ───────────────────────────────────────────────────
+// API endpoints
 export const api = {
   system: () => http.get<SystemInfo>('/system').then((r) => r.data),
   metrics: () => http.get<SystemMetrics>('/system/metrics').then((r) => r.data),

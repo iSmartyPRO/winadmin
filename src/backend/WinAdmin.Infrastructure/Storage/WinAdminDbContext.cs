@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace WinAdmin.Infrastructure.Storage;
 
-/// <summary>Локальная база (SQLite): API-ключи и журнал аудита.</summary>
+/// <summary>Local database (SQLite): API keys and audit log.</summary>
 public sealed class WinAdminDbContext : DbContext
 {
     public WinAdminDbContext(DbContextOptions<WinAdminDbContext> options) : base(options) { }
@@ -14,8 +14,8 @@ public sealed class WinAdminDbContext : DbContext
     public DbSet<RefreshTokenEntity> RefreshTokens => Set<RefreshTokenEntity>();
     public DbSet<ExcludedUserEntity> ExcludedUsers => Set<ExcludedUserEntity>();
 
-    // SQLite не умеет ORDER BY по DateTimeOffset — храним как UTC-тики (long),
-    // что сортируемо и сохраняет момент времени.
+    // SQLite cannot ORDER BY DateTimeOffset; store UTC ticks (long),
+    // which are sortable and preserve the instant.
     private static readonly ValueConverter<DateTimeOffset, long> DtoConverter = new(
         v => v.UtcTicks,
         v => new DateTimeOffset(v, TimeSpan.Zero));
@@ -79,17 +79,17 @@ public sealed class WinAdminDbContext : DbContext
     }
 }
 
-/// <summary>API-ключ. Хранится только хеш секрета.</summary>
+/// <summary>API key. Only the secret hash is stored.</summary>
 public sealed class ApiKeyEntity
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Name { get; set; } = "";
     public string KeyHash { get; set; } = "";
 
-    /// <summary>Последние 4 символа сырого ключа — для опознания.</summary>
+    /// <summary>Last 4 characters of the raw key, for identification.</summary>
     public string? Hint { get; set; }
 
-    /// <summary>Scopes через запятую.</summary>
+    /// <summary>Comma-separated scopes.</summary>
     public string Scopes { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? ExpiresAt { get; set; }
@@ -97,7 +97,7 @@ public sealed class ApiKeyEntity
     public bool IsRevoked { get; set; }
 }
 
-/// <summary>Запись аудита управляющих действий.</summary>
+/// <summary>Audit record for management actions.</summary>
 public sealed class AuditEntryEntity
 {
     public long Id { get; set; }
@@ -132,7 +132,7 @@ public sealed class RefreshTokenEntity
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 
-/// <summary>Учётная запись, скрываемая из журналов событий (глобальный чёрный список настроек).</summary>
+/// <summary>Account hidden from event logs (global settings blocklist).</summary>
 public sealed class ExcludedUserEntity
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");

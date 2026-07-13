@@ -1,0 +1,110 @@
+{
+  "presets": {
+    "auth": {
+      "label": "Авторизация",
+      "description": "Входы и выходы, неудачные попытки входа, изменения учётных записей"
+    },
+    "security": {
+      "label": "Security (все события)",
+      "description": "Полный журнал безопасности без фильтра по Event ID"
+    },
+    "system": {
+      "label": "Система",
+      "description": "Драйверы, службы, загрузки и перезагрузки, ошибки оборудования"
+    },
+    "application": {
+      "label": "Приложения",
+      "description": "Ошибки и предупреждения приложений"
+    },
+    "powershell": {
+      "label": "PowerShell",
+      "description": "Выполненные команды и скрипты PowerShell"
+    },
+    "setup": {
+      "label": "Установка ПО",
+      "description": "Установка и удаление программ и обновлений Windows"
+    }
+  },
+  "levels": {
+    "Critical": "Критическая",
+    "Error": "Ошибка",
+    "Warning": "Предупреждение",
+    "Information": "Информация",
+    "Verbose": "Подробно"
+  },
+  "filters": {
+    "usersOnly": "Только пользователи",
+    "allRecords": "Все записи",
+    "excludeUsers": "Исключённые пользователи",
+    "withoutNetworkService": "Без сетевых/служебных",
+    "allLogonTypes": "Все типы входа",
+    "detailed": "Подробно",
+    "brief": "Кратко",
+    "from": "С",
+    "to": "По",
+    "user": "Пользователь",
+    "exactUser": "Точное имя учётной записи",
+    "level": "Уровень",
+    "eventId": "Event ID",
+    "eventIdPlaceholder": "Event ID (4624,4625)",
+    "logName": "Журнал",
+    "selectLog": "Выберите журнал",
+    "keyword": "Поиск по тексту",
+    "apply": "Применить",
+    "clear": "Очистить",
+    "quick24h": "24ч",
+    "quick7d": "7д",
+    "quick30d": "30д",
+    "records_one": "{{count}} запись",
+    "records_few": "{{count}} записи",
+    "records_many": "{{count}} записей",
+    "records_other": "{{count}} записей"
+  },
+  "table": {
+    "time": "Время",
+    "event": "Событие",
+    "level": "Уровень",
+    "eventId": "ID события",
+    "source": "Источник",
+    "user": "Пользователь",
+    "computer": "Компьютер",
+    "message": "Сообщение",
+    "ip": "IP-адрес",
+    "details": "Детали",
+    "detailsTooltip": "Подробно о событии",
+    "empty": "Нет событий",
+    "loadHint": "Задайте фильтры и нажмите «Применить», чтобы загрузить записи",
+    "selectLogHint": "Выберите журнал и нажмите «Применить»",
+    "entries_one": "{{count}} запись",
+    "entries_few": "{{count}} записи",
+    "entries_many": "{{count}} записей",
+    "entries_other": "{{count}} записей",
+    "events_one": "{{count}} событие",
+    "events_few": "{{count}} события",
+    "events_many": "{{count}} событий",
+    "events_other": "{{count}} событий"
+  },
+  "alerts": {
+    "truncated": "Показаны последние {{count}} записей за выбранный период. Сузьте фильтры или увеличьте лимит, чтобы увидеть больше."
+  },
+  "modal": {
+    "time": "Время",
+    "log": "Журнал",
+    "level": "Уровень",
+    "user": "Пользователь",
+    "ip": "IP-адрес",
+    "machine": "Машина"
+  },
+  "group": {
+    "grouped": "Группировать похожие события",
+    "count": "Количество",
+    "failedLogin": "Неудачный вход",
+    "adminLogin": "Вошёл (admin)",
+    "login": "Вошёл",
+    "logout": "Вышел",
+    "events_one": "{{count}} событие",
+    "events_few": "{{count}} события",
+    "events_many": "{{count}} событий",
+    "events_other": "{{count}} событий"
+  }
+}

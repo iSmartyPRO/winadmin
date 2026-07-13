@@ -123,7 +123,7 @@ public sealed class SoftwareJobService : ISoftwareJobService
                 TargetId = targetId,
                 TargetName = targetName,
                 Status = SoftwareJobStatus.Queued,
-                StatusMessage = "Запуск...",
+                StatusMessage = "Starting...",
                 StartedAt = _timeProvider.GetUtcNow().UtcDateTime,
                 Command = command,
                 AuditAction = auditAction,
@@ -157,7 +157,7 @@ public sealed class SoftwareJobService : ISoftwareJobService
             UpdateState(state, s =>
             {
                 s.Status = SoftwareJobStatus.Running;
-                s.StatusMessage = "Удаление...";
+                s.StatusMessage = "Uninstalling...";
             });
 
             var exitCode = state.Command.Kind == SoftwareJobCommandKind.StorePackage
@@ -166,10 +166,10 @@ public sealed class SoftwareJobService : ISoftwareJobService
 
             success = exitCode is 0 or 3010;
             details = exitCode == 3010
-                ? "Операция завершена успешно, требуется перезагрузка."
+                ? "Operation completed successfully; a reboot is required."
                 : success
-                    ? "Операция завершена успешно."
-                    : $"Операция завершилась с кодом {exitCode}.";
+                    ? "Operation completed successfully."
+                    : $"Operation finished with exit code {exitCode}.";
 
             await WriteAuditAsync(state, success, details);
             UpdateState(state, s =>
@@ -183,7 +183,7 @@ public sealed class SoftwareJobService : ISoftwareJobService
         }
         catch (OperationCanceledException ex) when (timeout.IsCancellationRequested)
         {
-            details = "Операция прервана по тайм-ауту.";
+            details = "Operation timed out.";
             _logger.LogWarning(ex, "Software job {JobId} timed out", state.Id);
             await WriteAuditAsync(state, success, details);
             UpdateFailure(state, details);

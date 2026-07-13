@@ -3,6 +3,7 @@ import { AgGridReact } from 'ag-grid-react'
 import type { ColDef } from 'ag-grid-community'
 import { App, Button, Input, Popconfirm, Space, Switch, Tag, Typography } from 'antd'
 import { DeleteOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import { useApi } from '../hooks/useApi'
 import { useSoftwareJob } from '../hooks/useSoftwareJob'
@@ -15,6 +16,7 @@ import { formatBytes, formatDateTime } from '../utils/format'
 const { Text } = Typography
 
 export default function Applications() {
+  const { t } = useTranslation(['pages', 'common'])
   const { data, loading, refresh } = useApi(api.software.applications)
   const { message } = App.useApp()
   const [quickFilter, setQuickFilter] = useState('')
@@ -39,35 +41,36 @@ export default function Applications() {
       const nextJob = await api.software.uninstallApp(app.id)
       startPolling(nextJob)
     } catch (e) {
-      message.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Ошибка удаления')
+      message.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message
+        ?? t('applications.uninstallFailed'))
     }
   }
 
   const columns = useMemo<ColDef<InstalledApp>[]>(() => [
-    { field: 'name', headerName: 'Приложение', flex: 2, filter: 'agTextColumnFilter' },
-    { field: 'version', headerName: 'Версия', flex: 0.9 },
-    { field: 'publisher', headerName: 'Издатель', flex: 1.2 },
+    { field: 'name', headerName: t('applications.app'), flex: 2, filter: 'agTextColumnFilter' },
+    { field: 'version', headerName: t('applications.version'), flex: 0.9 },
+    { field: 'publisher', headerName: t('applications.publisher'), flex: 1.2 },
     {
       field: 'installDate',
-      headerName: 'Установлено',
+      headerName: t('applications.installed'),
       flex: 0.9,
       valueFormatter: (p) => formatDateTime(p.value),
     },
     {
       field: 'sizeBytes',
-      headerName: 'Размер',
+      headerName: t('applications.size'),
       flex: 0.8,
       filter: 'agNumberColumnFilter',
       valueFormatter: (p) => formatBytes(p.value),
     },
     {
       field: 'source',
-      headerName: 'Источник',
+      headerName: t('applications.source'),
       flex: 0.8,
       cellRenderer: (p: { value: string }) => <Tag color={p.value === 'Store' ? 'blue' : 'default'}>{p.value}</Tag>,
     },
     {
-      headerName: 'Действия',
+      headerName: t('applications.actions'),
       flex: 0.8,
       sortable: false,
       filter: false,
@@ -75,11 +78,11 @@ export default function Applications() {
         const app = p.data
         return (
           <Popconfirm
-            title={`Удалить «${app.name}»?`}
-            description="Операция может занять несколько минут."
+            title={t('applications.uninstallConfirm', { name: app.name })}
+            description={t('applications.uninstallDescription')}
             onConfirm={() => uninstall(app)}
-            okText="Удалить"
-            cancelText="Отмена"
+            okText={t('applications.uninstall')}
+            cancelText={t('common:actions.cancel')}
             okButtonProps={{ danger: true }}
           >
             <Button
@@ -93,14 +96,16 @@ export default function Applications() {
         )
       },
     },
-  ], [])
+  ], [t])
 
-  const subtitle = data ? `${rows.length} из ${data.length} приложений` : undefined
+  const subtitle = data
+    ? t('applications.subtitle', { shown: rows.length, total: data.length })
+    : undefined
 
   return (
     <>
       <PageHeader
-        title="Приложения"
+        title={t('applications.title')}
         subtitle={subtitle}
         onRefresh={refresh}
         loading={loading}
@@ -108,12 +113,12 @@ export default function Applications() {
           <Space wrap>
             <Input.Search
               allowClear
-              placeholder="Поиск приложения"
+              placeholder={t('applications.searchPlaceholder')}
               style={{ width: 240 }}
               onChange={(e) => setQuickFilter(e.target.value)}
             />
             <Space>
-              <Text type="secondary">Системные</Text>
+              <Text type="secondary">{t('applications.showSystem')}</Text>
               <Switch checked={showSystem} onChange={setShowSystem} />
             </Space>
           </Space>

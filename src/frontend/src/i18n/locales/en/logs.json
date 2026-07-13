@@ -1,0 +1,110 @@
+{
+  "presets": {
+    "auth": {
+      "label": "Authorization",
+      "description": "Logons and logoffs, failed logons, account changes"
+    },
+    "security": {
+      "label": "Security (all events)",
+      "description": "Full Security log without Event ID filter"
+    },
+    "system": {
+      "label": "System",
+      "description": "Drivers, services, boots and reboots, hardware errors"
+    },
+    "application": {
+      "label": "Application",
+      "description": "Application errors and warnings"
+    },
+    "powershell": {
+      "label": "PowerShell",
+      "description": "Executed PowerShell commands and scripts"
+    },
+    "setup": {
+      "label": "Software setup",
+      "description": "Install and remove programs and Windows updates"
+    }
+  },
+  "levels": {
+    "Critical": "Critical",
+    "Error": "Error",
+    "Warning": "Warning",
+    "Information": "Information",
+    "Verbose": "Verbose"
+  },
+  "filters": {
+    "usersOnly": "Users only",
+    "allRecords": "All records",
+    "excludeUsers": "Excluded users",
+    "withoutNetworkService": "Without network/service",
+    "allLogonTypes": "All logon types",
+    "detailed": "Detailed",
+    "brief": "Brief",
+    "from": "From",
+    "to": "To",
+    "user": "User",
+    "exactUser": "Exact account name",
+    "level": "Level",
+    "eventId": "Event ID",
+    "eventIdPlaceholder": "Event ID (4624,4625)",
+    "logName": "Log name",
+    "selectLog": "Select log",
+    "keyword": "Search text",
+    "apply": "Apply filters",
+    "clear": "Clear",
+    "quick24h": "24h",
+    "quick7d": "7d",
+    "quick30d": "30d",
+    "records_one": "{{count}} record",
+    "records_few": "{{count}} records",
+    "records_many": "{{count}} records",
+    "records_other": "{{count}} records"
+  },
+  "table": {
+    "time": "Time",
+    "event": "Event",
+    "level": "Level",
+    "eventId": "Event ID",
+    "source": "Source",
+    "user": "User",
+    "computer": "Computer",
+    "message": "Message",
+    "ip": "Source IP",
+    "details": "Details",
+    "detailsTooltip": "Event details",
+    "empty": "No events",
+    "loadHint": "Set filters and click Apply to load events",
+    "selectLogHint": "Select a log and click Apply",
+    "entries_one": "{{count}} entry",
+    "entries_few": "{{count}} entries",
+    "entries_many": "{{count}} entries",
+    "entries_other": "{{count}} entries",
+    "events_one": "{{count}} event",
+    "events_few": "{{count}} events",
+    "events_many": "{{count}} events",
+    "events_other": "{{count}} events"
+  },
+  "alerts": {
+    "truncated": "Showing the latest {{count}} entries for the selected period. Narrow the filters or increase the limit to see more."
+  },
+  "modal": {
+    "time": "Time",
+    "log": "Log",
+    "level": "Level",
+    "user": "User",
+    "ip": "Source IP",
+    "machine": "Machine"
+  },
+  "group": {
+    "grouped": "Group similar events",
+    "count": "Count",
+    "failedLogin": "Failed login",
+    "adminLogin": "Logged in (admin)",
+    "login": "Logged in",
+    "logout": "Logged out",
+    "events_one": "{{count}} event",
+    "events_few": "{{count}} events",
+    "events_many": "{{count}} events",
+    "events_other": "{{count}} events"
+  }
+}

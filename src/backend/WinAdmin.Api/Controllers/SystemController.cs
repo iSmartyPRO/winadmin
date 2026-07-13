@@ -7,20 +7,20 @@ using WinAdmin.Core.Security;
 
 namespace WinAdmin.Api.Controllers;
 
-/// <summary>Техническая информация о машине и live-метрики.</summary>
+/// <summary>Machine technical information and live metrics.</summary>
 public sealed class SystemController : WinAdminControllerBase
 {
     private readonly ISystemInfoService _system;
 
     public SystemController(ISystemInfoService system) => _system = system;
 
-    /// <summary>Сводная информация: ОС, CPU, RAM, BIOS, сеть, uptime.</summary>
+    /// <summary>Summary information: OS, CPU, RAM, BIOS, network, uptime.</summary>
     [HttpGet]
     [Authorize(Policy = "scope:" + Scopes.SystemRead)]
     [ProducesResponseType(typeof(SystemInfo), StatusCodes.Status200OK)]
     public ActionResult<SystemInfo> Get() => Ok(_system.GetSystemInfo());
 
-    /// <summary>Мгновенные метрики: загрузка CPU, память, сеть.</summary>
+    /// <summary>Instant metrics: CPU load, memory, network.</summary>
     [HttpGet("metrics")]
     [Authorize(Policy = "scope:" + Scopes.SystemRead)]
     [ProducesResponseType(typeof(SystemMetrics), StatusCodes.Status200OK)]

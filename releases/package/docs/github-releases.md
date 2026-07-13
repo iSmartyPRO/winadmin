@@ -1,27 +1,27 @@
-# Установка и обновление с GitHub Releases
+# Installing and Updating from GitHub Releases
 
-Готовый пакет публикуется здесь: **https://github.com/iSmartyPRO/winadmin/releases**
+The built package is published here: **https://github.com/iSmartyPRO/winadmin/releases**
 
-На конечном компьютере **не нужны** git, .NET SDK и Node.js — только PowerShell и права администратора.
+The target computer **does not need** git, the .NET SDK, or Node.js; only PowerShell and administrator rights are required.
 
 ---
 
-## Скрипты (в папке установки или `releases/` в репозитории)
+## Scripts (in the installation folder or `releases/` in the repository)
 
-| Скрипт | Назначение |
+| Script | Purpose |
 |---|---|
-| `download-release.ps1` | Скачать ZIP и распаковать |
-| `install-from-github.ps1` | Скачать + установить службу |
-| `update-release.ps1` | Обновить существующую установку |
-| `install-service.ps1` | Только регистрация службы (если ZIP уже распакован) |
+| `download-release.ps1` | Download and extract the ZIP |
+| `install-from-github.ps1` | Download and install the service |
+| `update-release.ps1` | Update an existing installation |
+| `install-service.ps1` | Only register the service, if the ZIP is already extracted |
 
 ---
 
-## Вариант A — одна команда (первичная установка)
+## Option A - One Command (initial installation)
 
-PowerShell **от имени администратора** на целевом сервере.
+Run PowerShell **as Administrator** on the target server.
 
-Скачать скрипты с GitHub и установить последний релиз в `C:\apps\WinAdmin` на порту `8080`:
+Download scripts from GitHub and install the latest release to `C:\apps\WinAdmin` on port `8080`:
 
 ```powershell
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -33,13 +33,13 @@ Invoke-WebRequest "$base/install-from-github.ps1" -OutFile "$dir\install-from-gi
 & "$dir\install-from-github.ps1" -Port 8080
 ```
 
-Конкретная версия и другой порт:
+Specific version and another port:
 
 ```powershell
 & "$dir\install-from-github.ps1" -Version 1.0.0 -InstallPath C:\apps\WinAdmin -Port 9090
 ```
 
-Создать пользователя:
+Create a user:
 
 ```powershell
 cd C:\apps\WinAdmin
@@ -48,7 +48,7 @@ cd C:\apps\WinAdmin
 
 ---
 
-## Вариант B — только скачать и распаковать
+## Option B - Only Download and Extract
 
 ```powershell
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -57,14 +57,14 @@ New-Item -ItemType Directory -Force -Path $dir | Out-Null
 Invoke-WebRequest 'https://raw.githubusercontent.com/iSmartyPRO/winadmin/main/releases/download-release.ps1' `
   -OutFile "$dir\download-release.ps1" -UseBasicParsing
 
-# последний релиз
+# latest release
 & "$dir\download-release.ps1" -InstallPath C:\apps\WinAdmin
 
-# или конкретная версия
+# or a specific version
 & "$dir\download-release.ps1" -Version 1.0.0 -InstallPath C:\apps\WinAdmin
 ```
 
-Затем вручную:
+Then run manually:
 
 ```powershell
 cd C:\apps\WinAdmin
@@ -73,39 +73,39 @@ cd C:\apps\WinAdmin
 
 ---
 
-## Вариант C — если скрипты уже в папке установки
+## Option C - If the Scripts Are Already in the Installation Folder
 
-После первой установки `download-release.ps1` и `update-release.ps1` лежат в `C:\apps\WinAdmin\`.
+After the first installation, `download-release.ps1` and `update-release.ps1` are in `C:\apps\WinAdmin\`.
 
-**Обновление до последней версии:**
+**Update to the latest version:**
 
 ```powershell
 cd C:\apps\WinAdmin
 .\update-release.ps1 -Port 8080
 ```
 
-**Обновление до конкретной версии:**
+**Update to a specific version:**
 
 ```powershell
 .\update-release.ps1 -Version 1.0.1 -Port 9090
 ```
 
-База данных (`C:\ProgramData\WinAdmin\WinAdmin.db`) при обновлении **не удаляется**.
+The database (`C:\ProgramData\WinAdmin\WinAdmin.db`) is **not deleted** during updates.
 
 ---
 
-## Вариант D — вручную через браузер
+## Option D - Manually through a Browser
 
-1. Откройте https://github.com/iSmartyPRO/winadmin/releases  
-2. Скачайте `WinAdmin-x.y.z-win-x64.zip`  
-3. Распакуйте в `C:\apps\WinAdmin\`  
-4. Запустите `install-service.ps1` (см. README.md в корне пакета)
+1. Open https://github.com/iSmartyPRO/winadmin/releases  
+2. Download `WinAdmin-x.y.z-win-x64.zip`  
+3. Extract it to `C:\apps\WinAdmin\`  
+4. Run `install-service.ps1` (see README.md in the package root)
 
 ---
 
-## Вариант E — копировать вставить без скриптов
+## Option E - Copy and Paste without Scripts
 
-Последний релиз:
+Latest release:
 
 ```powershell
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -125,44 +125,44 @@ cd $installDir
 .\install-service.ps1 -Port 8080
 ```
 
-Конкретная версия `1.0.0`:
+Specific version `1.0.0`:
 
 ```powershell
 $version = '1.0.0'
 $release = Invoke-RestMethod "https://api.github.com/repos/iSmartyPRO/winadmin/releases/tags/v$version" -Headers @{ 'User-Agent' = 'WinAdmin' }
 $asset = $release.assets | Where-Object { $_.name -eq "WinAdmin-$version-win-x64.zip" }
-# ... далее как выше
+# ... continue as above
 ```
 
 ---
 
-## Параметры скриптов
+## Script Parameters
 
 ### download-release.ps1
 
-| Параметр | По умолчанию | Описание |
+| Parameter | Default | Description |
 |---|---|---|
-| `-Repo` | `iSmartyPRO/winadmin` | Репозиторий GitHub |
-| `-Version` | (пусто) | Версия без `v`; пусто = latest |
-| `-InstallPath` | `C:\apps\WinAdmin` | Куда распаковать |
-| `-Token` | (пусто) | PAT для private repo |
+| `-Repo` | `iSmartyPRO/winadmin` | GitHub repository |
+| `-Version` | (empty) | Version without `v`; empty = latest |
+| `-InstallPath` | `C:\apps\WinAdmin` | Where to extract |
+| `-Token` | (empty) | PAT for a private repo |
 
 ### install-from-github.ps1
 
-Все параметры `download-release.ps1` плюс:
+All `download-release.ps1` parameters plus:
 
-| Параметр | По умолчанию | Описание |
+| Parameter | Default | Description |
 |---|---|---|
-| `-Port` | `8080` | Порт HTTP |
-| `-ServiceName` | `WinAdmin` | Имя службы Windows |
+| `-Port` | `8080` | HTTP port |
+| `-ServiceName` | `WinAdmin` | Windows service name |
 
 ### update-release.ps1
 
-Те же параметры, что у `install-from-github.ps1`. Останавливает службу перед заменой файлов.
+Same parameters as `install-from-github.ps1`. Stops the service before replacing files.
 
 ---
 
-## Private repository
+## Private Repository
 
 ```powershell
 $token = 'ghp_xxxxxxxx'
@@ -171,9 +171,9 @@ $token = 'ghp_xxxxxxxx'
 
 ---
 
-## Требования
+## Requirements
 
 - Windows Server 2019+ / Windows 10/11 **x64**
-- PowerShell 5.1+ (встроен в Windows)
-- Права **локального администратора**
-- Исходящий HTTPS к `github.com` (или ZIP с флешки/сетевой папки)
+- PowerShell 5.1+ (built into Windows)
+- **Local administrator** rights
+- Outbound HTTPS to `github.com`, or a ZIP from a USB drive/network share

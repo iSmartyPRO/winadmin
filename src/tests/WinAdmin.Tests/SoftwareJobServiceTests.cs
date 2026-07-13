@@ -174,8 +174,8 @@ public sealed class SoftwareJobServiceTests
         Assert.Equal(first.Id, conflict.ActiveJobId);
 
         var failed = await WaitFor(svc, first.Id, SoftwareJobStatus.Failed);
-        Assert.Contains("тайм-аут", failed.StatusMessage, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("тайм-аут", failed.Error, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("timed out", failed.StatusMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("timed out", failed.Error, StringComparison.OrdinalIgnoreCase);
         Assert.True(runner.CancellationObserved);
 
         runner.Gate = null;
@@ -266,7 +266,7 @@ public sealed class SoftwareJobServiceTests
         var job = svc.StartUninstallApp("reg:App1");
         var done = await WaitFor(svc, job.Id, SoftwareJobStatus.Succeeded);
 
-        Assert.Contains("перезагруз", done.StatusMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("reboot", done.StatusMessage, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

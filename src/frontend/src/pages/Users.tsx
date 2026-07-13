@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button, Modal, Form, Input, Select, Space, Tag, Typography, App, Popconfirm } from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined, StopOutlined, PlayCircleOutlined } from '@ant-design/icons'
 import { AgGridReact } from 'ag-grid-react'
@@ -19,6 +20,8 @@ const ALL_SCOPES = [
 ]
 
 export default function Users() {
+  const { t } = useTranslation('pages')
+  const { t: tc } = useTranslation('common')
   const { message } = App.useApp()
   const [users, setUsers] = useState<UserDto[]>([])
   const [loading, setLoading] = useState(true)
@@ -34,25 +37,25 @@ export default function Users() {
 
   const load = useCallback(async () => {
     setLoading(true)
-    try { setUsers(await api.users()) } catch { message.error('Ошибка загрузки') } finally { setLoading(false) }
-  }, [message])
+    try { setUsers(await api.users()) } catch { message.error(t('users.loadFailed')) } finally { setLoading(false) }
+  }, [message, t])
 
   useEffect(() => { load() }, [load])
 
   const handleCreate = async (values: { login: string; password: string; scopes: string[] }) => {
     try {
       await api.createUser(values)
-      message.success('Пользователь создан')
+      message.success(t('users.created'))
       setCreateOpen(false)
       createForm.resetFields()
       load()
-    } catch (e: any) { message.error(e?.response?.data?.message ?? 'Ошибка') }
+    } catch (e: any) { message.error(e?.response?.data?.message ?? tc('errors.generic')) }
   }
 
   const handleScopes = async (values: { scopes: string[] }) => {
     if (!selected) return
     await api.updateUserScopes(selected.id, values.scopes)
-    message.success('Scopes обновлены')
+    message.success(t('users.scopesUpdated'))
     setScopesOpen(false)
     load()
   }
@@ -60,25 +63,25 @@ export default function Users() {
   const handlePassword = async (values: { newPassword: string }) => {
     if (!selected) return
     await api.changeUserPassword(selected.id, values.newPassword)
-    message.success('Пароль изменён')
+    message.success(t('users.passwordChanged'))
     setPasswordOpen(false)
     passwordForm.resetFields()
   }
 
   const handleToggleActive = async (user: UserDto) => {
     await api.setUserActive(user.id, !user.isActive)
-    message.success(user.isActive ? 'Пользователь деактивирован' : 'Пользователь активирован')
+    message.success(user.isActive ? t('users.deactivated') : t('users.activated'))
     load()
   }
 
   const handleDelete = async (user: UserDto) => {
     await api.deleteUser(user.id)
-    message.success('Пользователь удалён')
+    message.success(t('users.deleted'))
     load()
   }
 
   const cols: ColDef<UserDto>[] = [
-    { field: 'login', headerName: 'Логин', flex: 1 },
+    { field: 'login', headerName: t('users.login'), flex: 1 },
     {
       field: 'scopes', headerName: 'Scopes', flex: 2,
       cellRenderer: ({ value }: { value: string[] }) => (
@@ -88,16 +91,16 @@ export default function Users() {
       ),
     },
     {
-      field: 'createdAt', headerName: 'Создан', width: 130,
-      valueFormatter: ({ value }) => new Date(value).toLocaleDateString('ru'),
+      field: 'createdAt', headerName: t('users.createdAt'), width: 130,
+      valueFormatter: ({ value }) => new Date(value).toLocaleDateString(),
     },
     {
-      field: 'isActive', headerName: 'Статус', width: 100,
+      field: 'isActive', headerName: t('users.status'), width: 100,
       cellRenderer: ({ value }: { value: boolean }) =>
-        <Tag color={value ? 'green' : 'default'}>{value ? 'активен' : 'выкл'}</Tag>,
+        <Tag color={value ? 'green' : 'default'}>{value ? t('users.active') : t('users.inactive')}</Tag>,
     },
     {
-      headerName: 'Действия', width: 220, sortable: false,
+      headerName: t('users.actions'), width: 220, sortable: false,
       cellRenderer: ({ data }: { data: UserDto }) => (
         <Space>
           <Button size="small" icon={<EditOutlined />} onClick={() => {
@@ -108,12 +111,12 @@ export default function Users() {
           <Button size="small" icon={<EditOutlined />} onClick={() => {
             setSelected(data)
             setPasswordOpen(true)
-          }}>Пароль</Button>
+          }}>{t('users.password')}</Button>
           <Button size="small"
             icon={data.isActive ? <StopOutlined /> : <PlayCircleOutlined />}
             onClick={() => handleToggleActive(data)}
           />
-          <Popconfirm title="Удалить пользователя?" onConfirm={() => handleDelete(data)} okText="Да" cancelText="Нет">
+          <Popconfirm title={t('users.confirmDelete')} onConfirm={() => handleDelete(data)} okText={t('common.yes')} cancelText={t('common.no')}>
             <Button size="small" danger icon={<DeleteOutlined />} />
           </Popconfirm>
         </Space>
@@ -124,9 +127,9 @@ export default function Users() {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-        <Title level={4} style={{ margin: 0 }}>Пользователи</Title>
+        <Title level={4} style={{ margin: 0 }}>{t('users.title')}</Title>
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>
-          Создать
+          {t('users.create')}
         </Button>
       </div>
 
@@ -134,39 +137,39 @@ export default function Users() {
         <AgGridReact rowData={users} columnDefs={cols} loading={loading} rowHeight={48} />
       </div>
 
-      {/* Создать */}
-      <Modal title="Создать пользователя" open={createOpen} onCancel={() => setCreateOpen(false)} footer={null}>
+      {/* Create */}
+      <Modal title={t('users.createTitle')} open={createOpen} onCancel={() => setCreateOpen(false)} footer={null}>
         <Form form={createForm} layout="vertical" onFinish={handleCreate}>
-          <Form.Item name="login" label="Логин" rules={[{ required: true }]}>
+          <Form.Item name="login" label={t('users.login')} rules={[{ required: true }]}>
             <Input placeholder="admin" />
           </Form.Item>
-          <Form.Item name="password" label="Пароль" rules={[{ required: true, min: 6 }]}>
+          <Form.Item name="password" label={t('users.password')} rules={[{ required: true, min: 6 }]}>
             <Input.Password />
           </Form.Item>
           <Form.Item name="scopes" label="Scopes" initialValue={[]}>
-            <Select mode="multiple" options={ALL_SCOPES.map((s) => ({ value: s, label: s }))} placeholder="Выберите права" />
+            <Select mode="multiple" options={ALL_SCOPES.map((s) => ({ value: s, label: s }))} placeholder={t('users.selectScopes')} />
           </Form.Item>
-          <Button type="primary" htmlType="submit" block>Создать</Button>
+          <Button type="primary" htmlType="submit" block>{t('users.create')}</Button>
         </Form>
       </Modal>
 
       {/* Scopes */}
-      <Modal title={`Scopes — ${selected?.login}`} open={scopesOpen} onCancel={() => setScopesOpen(false)} footer={null}>
+      <Modal title={t('users.scopesTitle', { login: selected?.login })} open={scopesOpen} onCancel={() => setScopesOpen(false)} footer={null}>
         <Form form={scopesForm} layout="vertical" onFinish={handleScopes}>
           <Form.Item name="scopes" label="Scopes">
             <Select mode="multiple" options={ALL_SCOPES.map((s) => ({ value: s, label: s }))} />
           </Form.Item>
-          <Button type="primary" htmlType="submit" block>Сохранить</Button>
+          <Button type="primary" htmlType="submit" block>{tc('actions.save')}</Button>
         </Form>
       </Modal>
 
       {/* Password */}
-      <Modal title={`Пароль — ${selected?.login}`} open={passwordOpen} onCancel={() => setPasswordOpen(false)} footer={null}>
+      <Modal title={t('users.passwordTitle', { login: selected?.login })} open={passwordOpen} onCancel={() => setPasswordOpen(false)} footer={null}>
         <Form form={passwordForm} layout="vertical" onFinish={handlePassword}>
-          <Form.Item name="newPassword" label="Новый пароль" rules={[{ required: true, min: 6 }]}>
+          <Form.Item name="newPassword" label={t('users.newPassword')} rules={[{ required: true, min: 6 }]}>
             <Input.Password />
           </Form.Item>
-          <Button type="primary" htmlType="submit" block>Сохранить</Button>
+          <Button type="primary" htmlType="submit" block>{tc('actions.save')}</Button>
         </Form>
       </Modal>
     </div>

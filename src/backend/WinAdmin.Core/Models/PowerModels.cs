@@ -1,19 +1,19 @@
 ﻿namespace WinAdmin.Core.Models;
 
-/// <summary>Запрос на перезагрузку/выключение.</summary>
+/// <summary>Restart or shutdown request.</summary>
 public sealed record PowerRequest
 {
-    /// <summary>Задержка перед действием, в секундах (по умолчанию 30).</summary>
+    /// <summary>Delay before the action, in seconds (default 30).</summary>
     public int DelaySeconds { get; init; } = 30;
 
-    /// <summary>Комментарий, отображаемый пользователям (для аудита).</summary>
+    /// <summary>Comment shown to users (for audit).</summary>
     public string? Comment { get; init; }
 
-    /// <summary>Принудительно закрыть приложения без ожидания.</summary>
+    /// <summary>Force applications to close without waiting.</summary>
     public bool Force { get; init; }
 }
 
-/// <summary>Результат управляющего действия.</summary>
+/// <summary>Management action result.</summary>
 public sealed record OperationResult
 {
     public bool Success { get; init; }

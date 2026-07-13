@@ -6,7 +6,7 @@ using WinAdmin.Core.Models;
 
 namespace WinAdmin.Infrastructure.Processes;
 
-/// <summary>Перечисляет процессы и завершает их по PID.</summary>
+/// <summary>Lists processes and terminates them by PID.</summary>
 [SupportedOSPlatform("windows")]
 public sealed class ProcessService : IProcessService
 {
@@ -29,10 +29,10 @@ public sealed class ProcessService : IProcessService
                     if (hasWindow)
                         windowTitle = p.MainWindowTitle;
                 }
-                catch { /* у некоторых процессов нет доступа к окну */ }
+                catch { /* some processes do not expose window access */ }
 
                 DateTimeOffset? start = null;
-                try { start = p.StartTime; } catch { /* доступ запрещён для системных процессов */ }
+                try { start = p.StartTime; } catch { /* access is denied for system processes */ }
 
                 result.Add(new ProcessInfo
                 {
@@ -47,7 +47,7 @@ public sealed class ProcessService : IProcessService
             }
             catch (Exception ex)
             {
-                _logger.LogTrace(ex, "Пропущен процесс {Pid}", p.Id);
+                _logger.LogTrace(ex, "Skipped process {Pid}", p.Id);
             }
             finally
             {
@@ -64,16 +64,16 @@ public sealed class ProcessService : IProcessService
             using var p = Process.GetProcessById(pid);
             string name = p.ProcessName;
             p.Kill(entireProcessTree: true);
-            return OperationResult.Ok($"Процесс {name} (PID {pid}) завершён");
+            return OperationResult.Ok($"Process {name} (PID {pid}) terminated");
         }
         catch (ArgumentException)
         {
-            return OperationResult.Fail($"Процесс с PID {pid} не найден");
+            return OperationResult.Fail($"Process with PID {pid} was not found");
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Не удалось завершить процесс {Pid}", pid);
-            return OperationResult.Fail($"Не удалось завершить процесс {pid}: {ex.Message}");
+            _logger.LogWarning(ex, "Failed to terminate process {Pid}", pid);
+            return OperationResult.Fail($"Failed to terminate process {pid}: {ex.Message}");
         }
     }
 }

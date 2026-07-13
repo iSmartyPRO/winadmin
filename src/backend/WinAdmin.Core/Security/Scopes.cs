@@ -1,8 +1,8 @@
 ﻿namespace WinAdmin.Core.Security;
 
 /// <summary>
-/// Гранулярные права доступа (scopes), назначаемые API-ключам.
-/// *.read — чтение информации, *.manage — управляющие действия.
+/// Granular access rights (scopes) assigned to API keys.
+/// *.read reads information, *.manage performs management actions.
 /// </summary>
 public static class Scopes
 {
@@ -19,10 +19,10 @@ public static class Scopes
     public const string SoftwareRead = "software.read";
     public const string SoftwareManage = "software.manage";
 
-    /// <summary>Управление API-ключами и просмотр аудита.</summary>
+    /// <summary>Manage API keys and view audit logs.</summary>
     public const string Admin = "admin";
 
-    /// <summary>Полный список известных scopes (для валидации и UI).</summary>
+    /// <summary>Full list of known scopes (for validation and UI).</summary>
     public static readonly IReadOnlyList<string> All = new[]
     {
         SystemRead, DisksRead,

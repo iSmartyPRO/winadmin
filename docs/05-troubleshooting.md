@@ -1,61 +1,63 @@
-﻿# Диагностика
+﻿# Troubleshooting
 
-## Перезагрузка/выключение возвращает ошибку (код 1314 / привилегия недоступна)
+## Reboot or Shutdown Returns an Error (Code 1314 / Privilege Not Held)
 
-Причина: рабочий процесс не имеет привилегии `SeShutdownPrivilege` или прав
-администратора. Решение: пул приложения должен работать под учётной записью с правами
-локального администратора и правом «Завершение работы системы»
-(см. [01-deploy-iis.md](01-deploy-iis.md), раздел «Модель привилегий»).
+Cause: the worker process does not have the `SeShutdownPrivilege` privilege or
+administrator rights. Fix: run the application pool under an account with local
+administrator rights and the **Shut down the system** right (see the **Privilege
+Model** section in [01-deploy-iis.md](01-deploy-iis.md)).
 
-## Остановка службы возвращает «Не удалось выполнить действие»
+## Stopping a Service Returns "Action Failed"
 
-Причина: недостаточно прав у учётной записи пула, либо служба не допускает остановку
-(`canStop = false`), либо есть зависимые службы. Проверьте `canStop` в `GET /services` и
-права учётной записи.
+Cause: the pool account has insufficient rights, the service does not allow stopping
+(`canStop = false`), or dependent services are blocking the action. Check `canStop`
+in `GET /services` and verify the account permissions.
 
-## Пустой список дисков/служб или ошибки WMI
+## Empty Disk or Service Lists, or WMI Errors
 
-- Убедитесь, что служба **Windows Management Instrumentation (Winmgmt)** запущена.
-- Учётная запись пула должна иметь доступ к WMI (по умолчанию у администраторов есть).
-- При повреждении репозитория WMI: `winmgmt /verifyrepository`.
+- Make sure the **Windows Management Instrumentation (Winmgmt)** service is running.
+- The pool account must have access to WMI; administrators have this by default.
+- If the WMI repository is damaged, run `winmgmt /verifyrepository`.
 
-## Метрики CPU всегда 0%
+## CPU Metrics Always Show 0%
 
-Первый вызов `PerformanceCounter.NextValue()` всегда возвращает 0 — это нормально;
-значение появляется со второго опроса. UI опрашивает метрики каждые 3 секунды.
-Если значения постоянно 0 — проверьте счётчики производительности:
-`lodctr /R` (пересборка счётчиков), затем перезапуск.
+The first `PerformanceCounter.NextValue()` call always returns 0; this is expected,
+and the value appears on the second poll. The UI polls metrics every 3 seconds. If
+values remain at 0, check the performance counters with `lodctr /R` to rebuild them,
+then restart.
 
-## 401 на все запросы
+## 401 on Every Request
 
-- Проверьте заголовок `X-API-Key` и сам ключ (не отозван, не просрочен).
-- Сразу после установки ключей ещё нет — используйте стартовый ключ из
+- Check the `X-API-Key` header and the key itself; it must not be revoked or expired.
+- Right after installation, no operational keys exist yet. Use the initial key from
   `bootstrap-key.txt`.
 
-## 403 при наличии ключа
+## 403 Even with a Key
 
-У ключа нет требуемого scope. Выдайте нужный scope или используйте ключ со scope `admin`.
+The key does not have the required scope. Grant the required scope or use a key with
+the `admin` scope.
 
 ## 429 Too Many Requests
 
-Превышен лимит (120 запросов/мин на ключ/IP). Снизьте частоту опроса или распределите
-нагрузку. Лимит настраивается в `Program.cs` (`PermitLimit`, `Window`).
+The rate limit was exceeded (120 requests per minute per key/IP). Reduce polling
+frequency or distribute the load. The limit is configured in `Program.cs`
+(`PermitLimit`, `Window`).
 
-## База данных: «no such table» / данные не сохраняются
+## Database: "no such table" or Data Is Not Saved
 
-- Убедитесь, что задан корректный `WinAdmin:DatabasePath` (непустой путь к файлу).
-  Пустая строка приводит к временной БД, которая теряется между подключениями.
-- Учётная запись пула должна иметь права на запись в каталог БД.
+- Make sure `WinAdmin:DatabasePath` is set to a valid non-empty file path. An empty
+  string creates a temporary database that is lost between connections.
+- The pool account must have write permissions to the database directory.
 
-## Приложение не стартует под IIS (502.5 / ANCM)
+## Application Does Not Start Under IIS (502.5 / ANCM)
 
-- Установлен ли **ASP.NET Core Hosting Bundle**? После установки — `iisreset`.
-- Включите stdout-лог в `web.config` (`stdoutLogEnabled="true"`) и смотрите файл в
-  `.\logs\stdout*`.
-- Проверьте, что пул в режиме **No Managed Code** и `processPath` указывает на
+- Is the **ASP.NET Core Hosting Bundle** installed? Run `iisreset` after installation.
+- Enable stdout logging in `web.config` (`stdoutLogEnabled="true"`) and inspect files
+  under `.\logs\stdout*`.
+- Verify that the pool is in **No Managed Code** mode and `processPath` points to
   `.\WinAdmin.exe`.
 
-## SPA не открывается (видна заглушка/404)
+## SPA Does Not Open (Placeholder or 404)
 
-Соберите фронтенд: `npm --prefix web run build` (кладёт файлы в
-`src/WinAdmin.Api/wwwroot`), затем переопубликуйте приложение.
+Build the frontend with `npm --prefix web run build` (places files in
+`src/WinAdmin.Api/wwwroot`), then republish the application.

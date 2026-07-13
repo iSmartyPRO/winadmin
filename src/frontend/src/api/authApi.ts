@@ -8,7 +8,7 @@ export const authApi = {
       body: JSON.stringify({ login, password }),
       credentials: 'include',
     })
-    if (!res.ok) throw new Error((await res.json()).message ?? 'Ошибка входа')
+    if (!res.ok) throw new Error((await res.json()).message ?? 'Sign-in failed')
     return res.json()
   },
 

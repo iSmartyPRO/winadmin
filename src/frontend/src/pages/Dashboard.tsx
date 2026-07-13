@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Card, Col, Row, Skeleton, Tag, Typography, Empty } from 'antd'
 import {
   WindowsOutlined, ThunderboltOutlined, DatabaseOutlined, ClockCircleOutlined,
@@ -19,6 +20,7 @@ import { formatBytes, formatUptime } from '../utils/format'
 const { Text } = Typography
 
 export default function Dashboard() {
+  const { t } = useTranslation('pages')
   const { data: info, loading, refresh } = useApi(api.system, 0)
   const { data: metrics } = useApi<SystemMetrics>(api.metrics, 3000)
   const { data: disks } = useApi(api.disks, 0)
@@ -36,8 +38,8 @@ export default function Dashboard() {
   return (
     <>
       <PageHeader
-        title="Дашборд"
-        subtitle={info ? `${info.hostname}${info.domain ? ' · ' + info.domain : ''}` : 'Загрузка…'}
+        title={t('dashboard.title')}
+        subtitle={info ? `${info.hostname}${info.domain ? ' · ' + info.domain : ''}` : t('dashboard.loading')}
         onRefresh={refresh}
         loading={loading}
       />
@@ -48,19 +50,19 @@ export default function Dashboard() {
         <>
           <Row gutter={[16, 16]}>
             <Col xs={24} sm={12} xl={6}>
-              <StatCard icon={<WindowsOutlined />} label="Операционная система"
+              <StatCard icon={<WindowsOutlined />} label={t('dashboard.os')}
                 value={info?.osName ?? '—'} hint={`${info?.osArchitecture ?? ''} · ${info?.osVersion ?? ''}`} />
             </Col>
             <Col xs={24} sm={12} xl={6}>
-              <StatCard icon={<ThunderboltOutlined />} accent="#22c55e" label="Процессор"
-                value={`${info?.cpuLogicalCores ?? 0} потоков`} hint={info?.cpuName} />
+              <StatCard icon={<ThunderboltOutlined />} accent="#22c55e" label={t('dashboard.cpu')}
+                value={t('dashboard.threads', { count: info?.cpuLogicalCores ?? 0 })} hint={info?.cpuName} />
             </Col>
             <Col xs={24} sm={12} xl={6}>
-              <StatCard icon={<DatabaseOutlined />} accent="#a855f7" label="Память"
-                value={formatBytes(info?.totalMemoryBytes ?? 0)} hint={`занято ${metrics?.memoryUsagePercent ?? 0}%`} />
+              <StatCard icon={<DatabaseOutlined />} accent="#a855f7" label={t('dashboard.memory')}
+                value={formatBytes(info?.totalMemoryBytes ?? 0)} hint={t('dashboard.memoryUsedHint', { percent: metrics?.memoryUsagePercent ?? 0 })} />
             </Col>
             <Col xs={24} sm={12} xl={6}>
-              <StatCard icon={<ClockCircleOutlined />} accent="#f59e0b" label="Время работы"
+              <StatCard icon={<ClockCircleOutlined />} accent="#f59e0b" label={t('dashboard.uptime')}
                 value={formatUptime(info?.uptime)} hint={info?.manufacturer && info?.model ? `${info.manufacturer} ${info.model}` : undefined} />
             </Col>
           </Row>
@@ -73,21 +75,21 @@ export default function Dashboard() {
             </Col>
             <Col xs={24} sm={8}>
               <Card variant="borderless" className="sp-glass">
-                <MetricGauge value={metrics?.memoryUsagePercent ?? 0} label="Память"
+                <MetricGauge value={metrics?.memoryUsagePercent ?? 0} label={t('dashboard.memory')}
                   sublabel={metrics ? `${formatBytes(metrics.memoryUsedBytes)} / ${formatBytes(metrics.memoryTotalBytes)}` : undefined} />
               </Card>
             </Col>
             <Col xs={24} sm={8}>
-              <Card variant="borderless" className="sp-glass" title={<span><DeploymentUnitOutlined /> Сеть</span>}>
+              <Card variant="borderless" className="sp-glass" title={<span><DeploymentUnitOutlined /> {t('dashboard.network')}</span>}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 8 }}>
                   <div>
-                    <Text type="secondary">↓ Приём</Text>
+                    <Text type="secondary">↓ {t('dashboard.networkReceive')}</Text>
                     <div style={{ fontSize: 22, fontWeight: 700, color: '#22c55e' }}>
                       {formatBytes(metrics?.networkBytesReceivedPerSec ?? 0)}/s
                     </div>
                   </div>
                   <div>
-                    <Text type="secondary">↑ Передача</Text>
+                    <Text type="secondary">↑ {t('dashboard.networkSend')}</Text>
                     <div style={{ fontSize: 22, fontWeight: 700, color: '#4f7cff' }}>
                       {formatBytes(metrics?.networkBytesSentPerSec ?? 0)}/s
                     </div>
@@ -99,7 +101,7 @@ export default function Dashboard() {
 
           <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
             <Col xs={24} xl={15}>
-              <Card variant="borderless" className="sp-glass" title="Нагрузка в реальном времени" styles={{ body: { height: 260 } }}>
+              <Card variant="borderless" className="sp-glass" title={t('dashboard.liveLoad')} styles={{ body: { height: 260 } }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={history} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
                     <defs>
@@ -115,7 +117,7 @@ export default function Dashboard() {
                     <XAxis dataKey="t" hide />
                     <YAxis domain={[0, 100]} tick={{ fill: '#6b7280', fontSize: 11 }} />
                     <RTooltip contentStyle={{ background: '#11161e', border: '1px solid #2a3242', borderRadius: 8 }}
-                      formatter={(v, n) => [`${v}%`, n === 'cpu' ? 'CPU' : 'Память']} labelFormatter={() => ''} />
+                      formatter={(v, n) => [`${v}%`, n === 'cpu' ? 'CPU' : t('dashboard.memory')]} labelFormatter={() => ''} />
                     <Area type="monotone" dataKey="cpu" stroke="#4f7cff" fill="url(#gCpu)" strokeWidth={2} isAnimationActive={false} />
                     <Area type="monotone" dataKey="mem" stroke="#a855f7" fill="url(#gMem)" strokeWidth={2} isAnimationActive={false} />
                   </AreaChart>
@@ -123,20 +125,20 @@ export default function Dashboard() {
               </Card>
             </Col>
             <Col xs={24} xl={9}>
-              <Card variant="borderless" className="sp-glass" title={<span><HddOutlined /> Диски</span>}>
-                {!disks?.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Нет данных" />}
+              <Card variant="borderless" className="sp-glass" title={<span><HddOutlined /> {t('dashboard.disks')}</span>}>
+                {!disks?.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('dashboard.noData')} />}
                 {disks?.flatMap((d) => d.volumes).map((v) => (
                   <div key={v.drive} style={{ marginBottom: 14 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                       <Text strong>{v.drive} {v.label && <Text type="secondary">{v.label}</Text>}</Text>
-                      <Text type="secondary">{formatBytes(v.freeBytes)} свободно</Text>
+                      <Text type="secondary">{t('dashboard.free', { size: formatBytes(v.freeBytes) })}</Text>
                     </div>
                     <UsageBar percent={v.usedPercent} />
                   </div>
                 ))}
                 {info?.networkAdapters?.some((a) => a.isUp) && (
                   <div style={{ marginTop: 16 }}>
-                    <Text type="secondary">Активные адаптеры</Text>
+                    <Text type="secondary">{t('dashboard.activeAdapters')}</Text>
                     <div style={{ marginTop: 6, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                       {info.networkAdapters.filter((a) => a.isUp && a.ipAddresses.length).slice(0, 4).map((a) => (
                         <Tag key={a.name} color="blue">{a.ipAddresses[0]}</Tag>

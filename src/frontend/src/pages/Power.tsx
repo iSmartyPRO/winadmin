@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Alert, Button, Card, Col, Form, Input, InputNumber, Row, Switch, Typography, App,
 } from 'antd'
@@ -12,33 +13,36 @@ import PageHeader from '../components/PageHeader'
 const { Text, Paragraph } = Typography
 
 export default function Power() {
+  const { t } = useTranslation('pages')
+  const { t: tc } = useTranslation('common')
   const { message, modal } = App.useApp()
   const [form] = Form.useForm()
   const [busy, setBusy] = useState(false)
 
   const run = async (kind: 'reboot' | 'shutdown') => {
     const values = form.getFieldsValue() as PowerRequest
-    const titleVerb = kind === 'reboot' ? 'Перезагрузить' : 'Выключить'
+    const title = kind === 'reboot' ? t('power.confirmRestart') : t('power.confirmShutdown')
+    const okText = kind === 'reboot' ? t('power.restart') : t('power.shutdown')
     modal.confirm({
-      title: `${titleVerb} компьютер?`,
+      title,
       icon: <WarningOutlined style={{ color: '#f59e0b' }} />,
       content: (
         <Paragraph>
-          Действие будет выполнено через <b>{values.delaySeconds ?? 30} c</b>.
-          {values.force && <> Приложения будут закрыты принудительно.</>}
-          {' '}Отменить можно кнопкой «Отменить действие» до истечения задержки.
+          {t('power.confirmDelay')} <b>{values.delaySeconds ?? 30} {t('power.secondsShort')}</b>.
+          {values.force && <> {t('power.confirmForce')}</>}
+          {' '}{t('power.confirmCancelHint')}
         </Paragraph>
       ),
-      okText: titleVerb,
+      okText,
       okButtonProps: { danger: true },
-      cancelText: 'Отмена',
+      cancelText: tc('actions.cancel'),
       onOk: async () => {
         setBusy(true)
         try {
           const r = kind === 'reboot' ? await api.reboot(values) : await api.shutdown(values)
           r.success ? message.success(r.message) : message.error(r.message)
         } catch (e) {
-          message.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Ошибка действия')
+          message.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? t('power.actionFailed'))
         } finally {
           setBusy(false)
         }
@@ -52,7 +56,7 @@ export default function Power() {
       const r = await api.cancelPower()
       r.success ? message.success(r.message) : message.warning(r.message)
     } catch (e) {
-      message.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Ошибка отмены')
+      message.error((e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? t('power.cancelFailed'))
     } finally {
       setBusy(false)
     }
@@ -60,44 +64,44 @@ export default function Power() {
 
   return (
     <>
-      <PageHeader title="Управление питанием" subtitle="Перезагрузка и выключение машины" />
+      <PageHeader title={t('power.title')} subtitle={t('power.subtitle')} />
       <Alert
         type="warning"
         showIcon
         style={{ marginBottom: 16 }}
-        message="Действия влияют на всю систему"
-        description="Перезагрузка и выключение затронут всех пользователей машины. Требуется scope power.manage и права администратора у пула приложения."
+        message={t('power.warningTitle')}
+        description={t('power.warningDescription')}
       />
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={14}>
-          <Card variant="borderless" className="sp-glass" title="Параметры">
+          <Card variant="borderless" className="sp-glass" title={t('power.parameters')}>
             <Form form={form} layout="vertical" initialValues={{ delaySeconds: 30, force: false, comment: '' }}>
-              <Form.Item name="delaySeconds" label="Задержка (секунд)">
+              <Form.Item name="delaySeconds" label={t('power.delaySeconds')}>
                 <InputNumber min={0} max={86400} style={{ width: 200 }} />
               </Form.Item>
-              <Form.Item name="comment" label="Комментарий (для пользователей и аудита)">
-                <Input placeholder="Плановое обслуживание" maxLength={256} />
+              <Form.Item name="comment" label={t('power.comment')}>
+                <Input placeholder={t('power.commentPlaceholder')} maxLength={256} />
               </Form.Item>
-              <Form.Item name="force" label="Принудительно закрыть приложения" valuePropName="checked">
+              <Form.Item name="force" label={t('power.force')} valuePropName="checked">
                 <Switch />
               </Form.Item>
             </Form>
           </Card>
         </Col>
         <Col xs={24} lg={10}>
-          <Card variant="borderless" className="sp-glass" title="Действия">
+          <Card variant="borderless" className="sp-glass" title={t('power.actions')}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <Button size="large" icon={<ReloadOutlined />} loading={busy} onClick={() => run('reboot')} block>
-                Перезагрузить
+                {t('power.restart')}
               </Button>
               <Button size="large" danger icon={<PoweroffOutlined />} loading={busy} onClick={() => run('shutdown')} block>
-                Выключить
+                {t('power.shutdown')}
               </Button>
               <Button size="large" type="dashed" icon={<StopOutlined />} loading={busy} onClick={cancel} block>
-                Отменить запланированное действие
+                {t('power.cancel')}
               </Button>
               <Text type="secondary" style={{ fontSize: 12 }}>
-                Совет: задайте задержку ≥ 30 c, чтобы успеть отменить ошибочное действие.
+                {t('power.tip')}
               </Text>
             </div>
           </Card>

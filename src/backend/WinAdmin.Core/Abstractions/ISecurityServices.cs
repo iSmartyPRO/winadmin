@@ -8,11 +8,11 @@ public interface IApiKeyService
     Task<CreatedApiKey> CreateAsync(CreateApiKeyRequest request, CancellationToken ct = default);
     Task<bool> RevokeAsync(string id, CancellationToken ct = default);
 
-    /// <summary>Проверяет сырой ключ и возвращает личность, либо null.</summary>
+    /// <summary>Validates a raw key and returns the identity, or null.</summary>
     Task<ApiKeyPrincipal?> ValidateAsync(string rawKey, CancellationToken ct = default);
 
-    /// <summary>Создаёт стартовый admin-ключ при первом запуске, если ключей ещё нет.
-    /// Возвращает сырой ключ, если он был создан.</summary>
+    /// <summary>Creates the bootstrap admin key on first run if no keys exist.
+    /// Returns the raw key if it was created.</summary>
     Task<string?> EnsureBootstrapAsync(string? presetKey, CancellationToken ct = default);
 }
 

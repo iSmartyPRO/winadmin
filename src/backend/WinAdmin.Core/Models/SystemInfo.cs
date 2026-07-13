@@ -1,6 +1,6 @@
 ﻿namespace WinAdmin.Core.Models;
 
-/// <summary>Сводная техническая информация о машине.</summary>
+/// <summary>Summary technical information about the machine.</summary>
 public sealed record SystemInfo
 {
     public required string Hostname { get; init; }
@@ -21,7 +21,7 @@ public sealed record SystemInfo
     public IReadOnlyList<NetworkAdapterInfo> NetworkAdapters { get; init; } = [];
 }
 
-/// <summary>Сетевой адаптер с адресами.</summary>
+/// <summary>Network adapter with addresses.</summary>
 public sealed record NetworkAdapterInfo
 {
     public required string Name { get; init; }
@@ -32,7 +32,7 @@ public sealed record NetworkAdapterInfo
     public long SpeedBitsPerSec { get; init; }
 }
 
-/// <summary>Мгновенные метрики нагрузки (для дашборда).</summary>
+/// <summary>Instant load metrics (for the dashboard).</summary>
 public sealed record SystemMetrics
 {
     public double CpuUsagePercent { get; init; }

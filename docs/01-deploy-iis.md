@@ -1,133 +1,136 @@
-﻿# Развёртывание под IIS
+﻿# Deploy Under IIS
 
-## 1. Предварительные требования
+## 1. Prerequisites
 
-1. **IIS** с компонентами Web Server. Включить можно через «Программы и компоненты» →
-   «Включение или отключение компонентов Windows» → Internet Information Services.
-2. **ASP.NET Core Hosting Bundle** (включает ASP.NET Core Module V2 и среду исполнения):
-   <https://dotnet.microsoft.com/download/dotnet/10.0> → «Hosting Bundle».
-   После установки выполните `iisreset`.
+1. **IIS** with Web Server components. You can enable it from **Programs and
+   Features** -> **Turn Windows features on or off** -> **Internet Information Services**.
+2. **ASP.NET Core Hosting Bundle** (includes ASP.NET Core Module V2 and the runtime):
+   <https://dotnet.microsoft.com/download/dotnet/10.0> -> **Hosting Bundle**.
+   Run `iisreset` after installation.
 
-## 2. Публикация
+## 2. Publish
 
 ```powershell
 dotnet publish src/WinAdmin.Api -c Release -o C:\inetpub\WinAdmin
 ```
 
-Фронтенд должен быть собран в `wwwroot` до публикации (входит в проект):
+The frontend must be built into `wwwroot` before publishing (it is part of the project):
 
 ```powershell
 npm --prefix web install
-npm --prefix web run build   # кладёт сборку в src/WinAdmin.Api/wwwroot
+npm --prefix web run build   # places the build in src/WinAdmin.Api/wwwroot
 ```
 
-## 3. Модель привилегий (важно)
+## 3. Privilege Model (Important)
 
-Полное управление (остановка служб, перезагрузка/выключение) требует, чтобы рабочий
-процесс IIS имел **права администратора** и привилегию **SeShutdownPrivilege**.
-Поэтому пул приложения должен работать под **выделенной сервисной учётной записью**,
-а не под `ApplicationPoolIdentity`.
+Full management operations (stopping services, rebooting, shutting down) require the
+IIS worker process to have **administrator rights** and the **SeShutdownPrivilege**
+privilege. Because of that, the application pool should run under a **dedicated
+service account**, not under `ApplicationPoolIdentity`.
 
-Рекомендуется:
+Recommended setup:
 
-1. Создать доменную или локальную учётную запись, например `svc-WinAdmin`
-   (команды — в разделе [«Создание сервисной учётки»](#4-создание-сервисной-учётки)).
-2. Добавить её в группу **Администраторы** (локально).
-3. Убедиться, что у неё есть право **«Завершение работы системы»**
-   (`secpol.msc` → Локальные политики → Назначение прав пользователя →
-   «Завершение работы системы»).
+1. Create a domain or local account, for example `svc-WinAdmin` (commands are in
+   [Create the Service Account](#4-create-the-service-account)).
+2. Add it to the local **Administrators** group.
+3. Confirm that it has the **Shut down the system** right (`secpol.msc` -> **Local
+   Policies** -> **User Rights Assignment** -> **Shut down the system**).
 
-> Безопасность компенсируется тем, что доступ к API ограничен ключами со scopes и
-> ведётся аудит всех действий. Ограничьте сетевой доступ к порту приложения.
+> The security model relies on API access being limited by scoped keys and every
+> action being audited. Restrict network access to the application port.
 
-## 4. Создание сервисной учётки
+## 4. Create the Service Account
 
-Учётная запись не существует заранее — её создаёт администратор под приложение и сам
-задаёт пароль. Выберите один из трёх вариантов.
+The account is not pre-created; an administrator creates it for the application and
+sets the password. Choose one of the three options below.
 
-### Вариант A. Локальная учётка (машина без домена)
+### Option A. Local Account (Non-Domain Machine)
 
-Подходит для отдельной рабочей станции/сервера. Выполняется **от имени администратора**:
+Use this for a standalone workstation or server. Run **as Administrator**:
 
 ```powershell
-# 1. Создать учётку (пароль придумываете сами)
-net user svc-WinAdmin "ВашНадёжныйПароль" /add
+# 1. Create the account (choose your own password)
+net user svc-WinAdmin "YourStrongPassword" /add
 Set-LocalUser -Name svc-WinAdmin -PasswordNeverExpires $true
 
-# 2. Добавить в локальные администраторы (нужно для управления службами и питанием)
-Add-LocalGroupMember -Group "Администраторы" -Member svc-WinAdmin
-# на англоязычной системе группа называется "Administrators"
+# 2. Add it to the local Administrators group for service and power management
+$admins = (Get-LocalGroup -SID 'S-1-5-32-544').Name
+Add-LocalGroupMember -Group $admins -Member svc-WinAdmin
 ```
 
-Право «Завершение работы системы» (`SeShutdownPrivilege`) у администраторов есть по
-умолчанию. В установке используйте имя `.\svc-WinAdmin` и заданный пароль.
+Administrators have the **Shut down the system** right (`SeShutdownPrivilege`) by
+default. During installation, use `.\svc-WinAdmin` and the password you set.
 
-### Вариант B. Доменная учётка (Active Directory)
+### Option B. Domain Account (Active Directory)
 
-Учётку создаёт администратор домена (`dsa.msc` или `New-ADUser`) и задаёт ей пароль:
+A domain administrator creates the account (`dsa.msc` or `New-ADUser`) and sets its
+password:
 
 ```powershell
-# на контроллере домена
+# On the domain controller
 New-ADUser -Name svc-WinAdmin -SamAccountName svc-WinAdmin `
-  -AccountPassword (Read-Host "Пароль" -AsSecureString) `
+  -AccountPassword (Read-Host "Password" -AsSecureString) `
   -Enabled $true -PasswordNeverExpires $true
 ```
 
-Затем на каждой машине добавьте её в локальные администраторы:
+Then add it to the local Administrators group on each machine:
 
 ```powershell
-Add-LocalGroupMember -Group "Администраторы" -Member "DOMAIN\svc-WinAdmin"
+$admins = (Get-LocalGroup -SID 'S-1-5-32-544').Name
+Add-LocalGroupMember -Group $admins -Member "DOMAIN\svc-WinAdmin"
 ```
 
-В установке используйте `DOMAIN\svc-WinAdmin` и доменный пароль.
+During installation, use `DOMAIN\svc-WinAdmin` and the domain password.
 
-### Вариант C. gMSA — без пароля (рекомендуется в домене) ⭐
+### Option C. gMSA Without a Password (Recommended in a Domain)
 
-**Group Managed Service Account**: пароль генерирует и автоматически ротирует Active
-Directory — хранить и вводить его не нужно.
+**Group Managed Service Account**: Active Directory generates and automatically
+rotates the password, so you do not need to store or enter it.
 
 ```powershell
-# на контроллере домена (однократно для всего леса нужен KDS Root Key)
-Add-KdsRootKey -EffectiveImmediately   # если ещё не создан
+# On the domain controller (the forest needs one KDS Root Key)
+Add-KdsRootKey -EffectiveImmediately   # if it does not already exist
 New-ADServiceAccount -Name svc-WinAdmin -DNSHostName host.domain.local `
   -PrincipalsAllowedToRetrieveManagedPassword "WS-01$","WS-02$"
 
-# на каждой машине, где будет работать WinAdmin
+# On each machine that will run WinAdmin
 Install-ADServiceAccount svc-WinAdmin
-Test-ADServiceAccount svc-WinAdmin      # должно вернуть True
+Test-ADServiceAccount svc-WinAdmin      # should return True
 ```
 
-В IIS пул задаётся с identity `DOMAIN\svc-WinAdmin$` и **пустым паролем** — Windows
-подставляет его сам. Учётку так же добавьте в локальные администраторы машины.
+In IIS, set the pool identity to `DOMAIN\svc-WinAdmin$` with an **empty password**;
+Windows supplies it automatically. Add the account to the machine's local
+Administrators group as well.
 
-> Не путайте пароль сервисной учётки (вы задаёте сами / gMSA без пароля) с **bootstrap
-> admin-ключом** — это API-ключ, он генерируется приложением автоматически при первом
-> запуске (см. раздел «Первый запуск и стартовый ключ»).
+> Do not confuse the service account password (set by you, or omitted for gMSA) with
+> the **bootstrap admin key**. The bootstrap key is an API key generated automatically
+> by the application on first startup (see [First Startup and Initial Key](#7-first-startup-and-initial-key)).
 
-## 5. Установка автоматически (скрипт)
+## 5. Automatic Install (Script)
 
 ```powershell
-# от имени администратора
-$pwd = Read-Host "Пароль сервисной учётки" -AsSecureString
+# Run as Administrator
+$pwd = Read-Host "Service account password" -AsSecureString
 .\deploy\install.ps1 -SiteName WinAdmin -Port 8080 `
     -PhysicalPath C:\inetpub\WinAdmin `
     -DataPath C:\ProgramData\WinAdmin `
     -ServiceAccount "DOMAIN\svc-WinAdmin" -ServicePassword $pwd
 ```
 
-Скрипт публикует приложение, создаёт пул (No Managed Code, SpecificUser), сайт на
-указанном порту и каталог данных для SQLite.
+The script publishes the application, creates the pool (No Managed Code,
+SpecificUser), creates the site on the selected port, and creates the SQLite data
+directory.
 
-## 6. Установка вручную
+## 6. Manual Install
 
-1. Скопируйте опубликованные файлы в `C:\inetpub\WinAdmin`.
-2. В **Диспетчере IIS** создайте пул приложения `WinAdmin`:
+1. Copy the published files to `C:\inetpub\WinAdmin`.
+2. In **IIS Manager**, create the `WinAdmin` application pool:
    - .NET CLR version: **No Managed Code**;
-   - Identity: **Custom account** → сервисная учётка.
-3. Создайте сайт `WinAdmin`, физический путь — каталог публикации, порт — например 8080,
-   пул — `WinAdmin`.
-4. Задайте путь к БД вне каталога приложения (чтобы переустановки не затирали данные).
-   В `appsettings.Production.json` или через переменную окружения:
+   - Identity: **Custom account** -> service account.
+3. Create the `WinAdmin` site: physical path is the publish directory, port is for
+   example 8080, and application pool is `WinAdmin`.
+4. Set the database path outside the application directory so reinstalls do not
+   overwrite data. Use `appsettings.Production.json` or an environment variable:
 
    ```json
    {
@@ -137,33 +140,33 @@ $pwd = Read-Host "Пароль сервисной учётки" -AsSecureString
    }
    ```
 
-   Дайте сервисной учётке полный доступ к этому каталогу.
+   Grant the service account full access to this directory.
 
-## 7. Первый запуск и стартовый ключ
+## 7. First Startup and Initial Key
 
-При первом обращении создаётся стартовый **admin**-ключ. Он:
+On the first request, WinAdmin creates an initial **admin** key. It is:
 
-- выводится в журнал приложения (stdout/Event Log);
-- сохраняется в `bootstrap-key.txt` рядом с приложением.
+- written to the application log (stdout/Event Log);
+- saved in `bootstrap-key.txt` next to the application.
 
-Скопируйте ключ, войдите в UI (`http://<host>:<port>/`), создайте рабочие ключи с
-нужными scopes и **удалите** `bootstrap-key.txt`. Опционально задайте свой стартовый
-ключ заранее:
+Copy the key, sign in to the UI (`http://<host>:<port>/`), create operational keys
+with the required scopes, and **delete** `bootstrap-key.txt`. You can optionally set
+your own initial key ahead of time:
 
 ```json
-{ "WinAdmin": { "BootstrapKey": "sp_ваш_заранее_заданный_ключ" } }
+{ "WinAdmin": { "BootstrapKey": "sp_your_preconfigured_key" } }
 ```
 
 ## 8. HTTPS
 
-Для продакшена настройте привязку HTTPS на сайте (сертификат в IIS). В не-Development
-окружении приложение включает HTTPS-redirect.
+For production, configure an HTTPS binding on the site with a certificate in IIS. In
+non-Development environments, the application enables HTTPS redirect.
 
-## 9. Проверка
+## 9. Verification
 
 ```powershell
 Invoke-RestMethod http://localhost:8080/health
-# { status = ok; machine = <имя>; time = ... }
+# { status = ok; machine = <name>; time = ... }
 ```
 
-Откройте `http://localhost:8080/swagger` — спецификация API.
+Open `http://localhost:8080/swagger` for the API specification.

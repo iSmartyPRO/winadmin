@@ -7,7 +7,7 @@ using WinAdmin.Core.Models;
 
 namespace WinAdmin.Infrastructure.EventLogs;
 
-/// <summary>Читает журналы событий Windows через Event Log API с фильтрацией на стороне ОС.</summary>
+/// <summary>Reads Windows event logs through the Event Log API with OS-side filtering.</summary>
 [SupportedOSPlatform("windows")]
 public sealed class EventLogService : IEventLogService
 {
@@ -25,7 +25,7 @@ public sealed class EventLogService : IEventLogService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Не удалось перечислить журналы событий");
+            _logger.LogError(ex, "Failed to list event logs");
             return Array.Empty<string>();
         }
     }
@@ -112,14 +112,14 @@ public sealed class EventLogService : IEventLogService
         }
         catch (UnauthorizedAccessException ex)
         {
-            _logger.LogWarning(ex, "Нет доступа к журналу {LogName}", request.LogName);
+            _logger.LogWarning(ex, "Access denied to log {LogName}", request.LogName);
             throw new EventLogAccessDeniedException(
-                $"Нет доступа к журналу «{request.LogName}» — требуются права администратора.");
+                $"Access denied to log \"{request.LogName}\"; administrator rights are required.");
         }
         catch (EventLogNotFoundException ex)
         {
-            _logger.LogWarning(ex, "Журнал {LogName} не найден", request.LogName);
-            throw new EventLogMissingException($"Журнал «{request.LogName}» не найден на этой машине.");
+            _logger.LogWarning(ex, "Log {LogName} was not found", request.LogName);
+            throw new EventLogMissingException($"Log \"{request.LogName}\" was not found on this machine.");
         }
 
         return new EventLogQueryResult { Entries = entries, Truncated = truncated, ScannedCount = scanned };

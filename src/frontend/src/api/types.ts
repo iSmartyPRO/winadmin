@@ -1,4 +1,4 @@
-﻿// Типы, зеркалящие DTO бэкенда (WinAdmin.Core.Models).
+﻿// Types mirroring backend DTOs (WinAdmin.Core.Models).
 
 export interface NetworkAdapterInfo {
   name: string

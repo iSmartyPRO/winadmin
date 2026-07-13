@@ -4,7 +4,8 @@ import type { EventLogEntryDto } from '../api/types'
 const GROUP_WINDOW_MS = 2000
 
 export interface AuthEventGroupSummary {
-  label: string
+  key: 'failedLogin' | 'adminLogin' | 'login' | 'logout' | 'events'
+  count: number
   color: string
 }
 
@@ -26,11 +27,11 @@ export function isAuthEventGroup(row: AuthEventRow): row is AuthEventGroup {
 
 function summarize(entries: EventLogEntryDto[]): AuthEventGroupSummary {
   const ids = new Set(entries.map((e) => e.eventId))
-  if (ids.has(4625)) return { label: 'Неудачный вход', color: 'red' }
-  if (ids.has(4624) && ids.has(4672)) return { label: 'Вошёл (admin)', color: 'green' }
-  if (ids.has(4624)) return { label: 'Вошёл', color: 'green' }
-  if ((ids.has(4634) || ids.has(4647)) && !ids.has(4624)) return { label: 'Вышел', color: 'blue' }
-  return { label: `${entries.length} событий`, color: 'default' }
+  if (ids.has(4625)) return { key: 'failedLogin', count: entries.length, color: 'red' }
+  if (ids.has(4624) && ids.has(4672)) return { key: 'adminLogin', count: entries.length, color: 'green' }
+  if (ids.has(4624)) return { key: 'login', count: entries.length, color: 'green' }
+  if ((ids.has(4634) || ids.has(4647)) && !ids.has(4624)) return { key: 'logout', count: entries.length, color: 'blue' }
+  return { key: 'events', count: entries.length, color: 'default' }
 }
 
 function toRow(run: EventLogEntryDto[]): AuthEventRow {
@@ -41,16 +42,16 @@ function toRow(run: EventLogEntryDto[]): AuthEventRow {
     entries: run,
     timeCreated: run[0].timeCreated,
     user: run[0].user,
-    // В группе IP есть не у всех событий (напр. 4672 без сети) — берём первый непустой.
+    // Grouped events may not all include IPs (for example, networkless 4672), so use the first available one.
     ipAddress: run.find((e) => e.ipAddress)?.ipAddress,
     summary: summarize(run),
   }
 }
 
 /**
- * Группирует подряд идущие записи одного пользователя, если разрыв между соседними
- * по времени не превышает GROUP_WINDOW_MS. Порядок entries не меняется — вход
- * ожидается уже отсортированным так, как его нужно отобразить.
+ * Groups consecutive entries for the same user when neighboring timestamps are
+ * within GROUP_WINDOW_MS. Entry order is preserved and expected to already match
+ * the desired display order.
  */
 export function groupAuthEvents(entries: EventLogEntryDto[]): AuthEventRow[] {
   const rows: AuthEventRow[] = []

@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check:i18n": "node scripts/check-i18n-keys.mjs"
   },
   "dependencies": {
     "@ant-design/icons": "^6.2.5",
@@ -15,8 +16,10 @@
     "ag-grid-react": "^35.3.1",
     "antd": "^6.4.5",
     "axios": "^1.18.1",
+    "i18next": "^26.3.6",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
+    "react-i18next": "^17.0.9",
     "react-router-dom": "^7.18.0",
     "recharts": "^3.8.1"
   },
