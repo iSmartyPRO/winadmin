@@ -22,11 +22,13 @@ public static class DependencyInjection
     public static IServiceCollection AddWinAdminInfrastructure(
         this IServiceCollection services,
         string sqliteConnectionString,
-        JwtOptions jwtOptions)
+        JwtOptions jwtOptions,
+        SecurityOptions? securityOptions = null)
     {
         services.AddDbContext<WinAdminDbContext>(o => o.UseSqlite(sqliteConnectionString));
 
         services.AddSingleton(jwtOptions);
+        services.AddSingleton(securityOptions ?? new SecurityOptions());
 
         // singleton keeps performance counters alive between requests
         services.AddSingleton<ISystemInfoService, SystemInfoService>();

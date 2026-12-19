@@ -4,6 +4,7 @@ using System.ServiceProcess;
 using Microsoft.Extensions.Logging;
 using WinAdmin.Core.Abstractions;
 using WinAdmin.Core.Models;
+using WinAdmin.Core.Security;
 
 namespace WinAdmin.Infrastructure.Services;
 
@@ -49,6 +50,9 @@ public sealed class ServiceControlService : IServiceControlService
 
     public OperationResult Control(string serviceName, ServiceAction action)
     {
+        if (CriticalServiceGuard.IsStopOrRestartBlocked(serviceName, action))
+            return OperationResult.Fail($"Service '{serviceName}' is protected; stop/restart is not allowed");
+
         try
         {
             using var sc = new ServiceController(serviceName);

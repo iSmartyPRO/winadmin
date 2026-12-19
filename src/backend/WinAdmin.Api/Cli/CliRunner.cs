@@ -18,6 +18,7 @@ public static class CliRunner
             ? Path.Combine(AppContext.BaseDirectory, "WinAdmin.db")
             : configuredDbPath;
         services.AddDbContext<WinAdminDbContext>(o => o.UseSqlite($"Data Source={dbPath}"));
+        services.AddSingleton(new WinAdmin.Core.Models.SecurityOptions());
         services.AddScoped<IUserService, UserService>();
 
         var provider = services.BuildServiceProvider();

@@ -77,7 +77,7 @@ export default function Power() {
           <Card variant="borderless" className="sp-glass" title={t('power.parameters')}>
             <Form form={form} layout="vertical" initialValues={{ delaySeconds: 30, force: false, comment: '' }}>
               <Form.Item name="delaySeconds" label={t('power.delaySeconds')}>
-                <InputNumber min={0} max={86400} style={{ width: 200 }} />
+                <InputNumber min={15} max={600} style={{ width: 200 }} />
               </Form.Item>
               <Form.Item name="comment" label={t('power.comment')}>
                 <Input placeholder={t('power.commentPlaceholder')} maxLength={256} />

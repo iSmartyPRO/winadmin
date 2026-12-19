@@ -81,27 +81,23 @@ public sealed class ApiKeyServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Bootstrap_creates_admin_key_only_when_empty()
+    public async Task Bootstrap_without_preset_requires_manual_setup()
     {
-        var raw = await _service.EnsureBootstrapAsync(presetKey: null);
-        Assert.NotNull(raw);
-
-        var principal = await _service.ValidateAsync(raw!);
-        Assert.NotNull(principal);
-        Assert.Contains(Scopes.Admin, principal!.Scopes);
-
-        // A second call does not create another key.
-        var second = await _service.EnsureBootstrapAsync(presetKey: null);
-        Assert.Null(second);
-        Assert.Single(await _service.ListAsync());
+        var status = await _service.EnsureBootstrapAsync(presetKey: null);
+        Assert.Equal(BootstrapStatus.RequiresManualSetup, status);
+        Assert.Empty(await _service.ListAsync());
     }
 
     [Fact]
-    public async Task Bootstrap_honors_preset_key()
+    public async Task Bootstrap_honors_preset_key_without_returning_plaintext()
     {
-        var raw = await _service.EnsureBootstrapAsync(presetKey: "sp_preset_value");
-        Assert.Equal("sp_preset_value", raw);
+        var status = await _service.EnsureBootstrapAsync(presetKey: "sp_preset_value");
+        Assert.Equal(BootstrapStatus.CreatedFromPreset, status);
         Assert.NotNull(await _service.ValidateAsync("sp_preset_value"));
+
+        var again = await _service.EnsureBootstrapAsync(presetKey: "sp_other");
+        Assert.Equal(BootstrapStatus.AlreadyConfigured, again);
+        Assert.Single(await _service.ListAsync());
     }
 
     public void Dispose()

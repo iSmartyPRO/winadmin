@@ -3,6 +3,7 @@ using System.Runtime.Versioning;
 using Microsoft.Extensions.Logging;
 using WinAdmin.Core.Abstractions;
 using WinAdmin.Core.Models;
+using WinAdmin.Core.Security;
 
 namespace WinAdmin.Infrastructure.Processes;
 
@@ -63,6 +64,9 @@ public sealed class ProcessService : IProcessService
         {
             using var p = Process.GetProcessById(pid);
             string name = p.ProcessName;
+            if (CriticalProcessGuard.IsProtected(name, pid, Environment.ProcessId))
+                return OperationResult.Fail($"Process '{name}' (PID {pid}) is protected and cannot be terminated");
+
             p.Kill(entireProcessTree: true);
             return OperationResult.Ok($"Process {name} (PID {pid}) terminated");
         }

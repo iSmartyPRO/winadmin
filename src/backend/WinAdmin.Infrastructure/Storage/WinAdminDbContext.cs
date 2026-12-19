@@ -55,6 +55,7 @@ public sealed class WinAdminDbContext : DbContext
             e.Property(x => x.PasswordHash).IsRequired();
             e.Property(x => x.Scopes).IsRequired();
             e.Property(x => x.CreatedAt).HasConversion(DtoConverter);
+            e.Property(x => x.LockoutEnd).HasConversion(NullableDtoConverter);
         });
 
         modelBuilder.Entity<RefreshTokenEntity>(e =>
@@ -95,6 +96,9 @@ public sealed class ApiKeyEntity
     public DateTimeOffset? ExpiresAt { get; set; }
     public DateTimeOffset? LastUsedAt { get; set; }
     public bool IsRevoked { get; set; }
+
+    /// <summary>Comma-separated CIDR or IP allowlist; null/empty = any client.</summary>
+    public string? AllowedCidrs { get; set; }
 }
 
 /// <summary>Audit record for management actions.</summary>
@@ -118,6 +122,13 @@ public sealed class UserEntity
     public string Scopes { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public bool IsActive { get; set; } = true;
+
+    /// <summary>Base32 TOTP secret; null when MFA is disabled.</summary>
+    public string? TotpSecret { get; set; }
+    public bool TotpEnabled { get; set; }
+    public int FailedLoginCount { get; set; }
+    public DateTimeOffset? LockoutEnd { get; set; }
+
     public ICollection<RefreshTokenEntity> RefreshTokens { get; set; } = [];
 }
 

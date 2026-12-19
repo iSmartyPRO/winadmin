@@ -100,9 +100,14 @@ export default function Users() {
         <Tag color={value ? 'green' : 'default'}>{value ? t('users.active') : t('users.inactive')}</Tag>,
     },
     {
-      headerName: t('users.actions'), width: 220, sortable: false,
+      field: 'totpEnabled', headerName: 'MFA', width: 80,
+      cellRenderer: ({ value }: { value?: boolean }) =>
+        <Tag color={value ? 'green' : 'default'}>{value ? 'ON' : 'OFF'}</Tag>,
+    },
+    {
+      headerName: t('users.actions'), width: 300, sortable: false,
       cellRenderer: ({ data }: { data: UserDto }) => (
-        <Space>
+        <Space wrap>
           <Button size="small" icon={<EditOutlined />} onClick={() => {
             setSelected(data)
             scopesForm.setFieldsValue({ scopes: data.scopes })
@@ -112,6 +117,36 @@ export default function Users() {
             setSelected(data)
             setPasswordOpen(true)
           }}>{t('users.password')}</Button>
+          <Button size="small" onClick={async () => {
+            try {
+              if (data.totpEnabled) {
+                await api.disableUserMfa(data.id)
+                message.success('MFA disabled')
+              } else {
+                const setup = await api.beginUserMfaSetup(data.id)
+                let code = ''
+                Modal.confirm({
+                  title: 'Enable MFA',
+                  content: (
+                    <div>
+                      <p>Secret: <code>{setup.sharedKey}</code></p>
+                      <p>Add to authenticator, then enter a code:</p>
+                      <Input onChange={(e) => { code = e.target.value }} maxLength={6} />
+                    </div>
+                  ),
+                  onOk: async () => {
+                    await api.enableUserMfa(data.id, code)
+                    message.success('MFA enabled')
+                    load()
+                  },
+                })
+                return
+              }
+              load()
+            } catch (e: any) {
+              message.error(e?.response?.data?.message ?? tc('errors.generic'))
+            }
+          }}>{data.totpEnabled ? 'Disable MFA' : 'Enable MFA'}</Button>
           <Button size="small"
             icon={data.isActive ? <StopOutlined /> : <PlayCircleOutlined />}
             onClick={() => handleToggleActive(data)}
@@ -143,7 +178,17 @@ export default function Users() {
           <Form.Item name="login" label={t('users.login')} rules={[{ required: true }]}>
             <Input placeholder="admin" />
           </Form.Item>
-          <Form.Item name="password" label={t('users.password')} rules={[{ required: true, min: 6 }]}>
+          <Form.Item
+            name="password"
+            label={t('users.password')}
+            rules={[
+              { required: true, min: 12 },
+              {
+                pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{12,}$/,
+                message: 'Min 12 chars with upper, lower, and digit',
+              },
+            ]}
+          >
             <Input.Password />
           </Form.Item>
           <Form.Item name="scopes" label="Scopes" initialValue={[]}>
@@ -166,7 +211,17 @@ export default function Users() {
       {/* Password */}
       <Modal title={t('users.passwordTitle', { login: selected?.login })} open={passwordOpen} onCancel={() => setPasswordOpen(false)} footer={null}>
         <Form form={passwordForm} layout="vertical" onFinish={handlePassword}>
-          <Form.Item name="newPassword" label={t('users.newPassword')} rules={[{ required: true, min: 6 }]}>
+          <Form.Item
+            name="newPassword"
+            label={t('users.newPassword')}
+            rules={[
+              { required: true, min: 12 },
+              {
+                pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{12,}$/,
+                message: 'Min 12 chars with upper, lower, and digit',
+              },
+            ]}
+          >
             <Input.Password />
           </Form.Item>
           <Button type="primary" htmlType="submit" block>{tc('actions.save')}</Button>

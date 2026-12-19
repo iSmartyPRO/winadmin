@@ -19,7 +19,7 @@ public static class Scopes
     public const string SoftwareRead = "software.read";
     public const string SoftwareManage = "software.manage";
 
-    /// <summary>Manage API keys and view audit logs.</summary>
+    /// <summary>Manage API keys, panel users, and audit (does not grant operational scopes).</summary>
     public const string Admin = "admin";
 
     /// <summary>Full list of known scopes (for validation and UI).</summary>

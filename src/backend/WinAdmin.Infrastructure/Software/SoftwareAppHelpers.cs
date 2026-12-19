@@ -95,6 +95,30 @@ public static class SoftwareAppHelpers
         return s;
     }
 
+    private static readonly HashSet<string> AllowedUninstallFileNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "msiexec.exe", "msiexec",
+        "wusa.exe", "wusa",
+    };
+
+    private static readonly HashSet<string> BlockedUninstallFileNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "cmd.exe", "cmd",
+        "powershell.exe", "powershell",
+        "pwsh.exe", "pwsh",
+        "rundll32.exe", "rundll32",
+        "wscript.exe", "wscript",
+        "cscript.exe", "cscript",
+        "mshta.exe", "mshta",
+        "bitsadmin.exe", "bitsadmin",
+        "certutil.exe", "certutil",
+    };
+
+    private static readonly HashSet<string> BlockedUninstallExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".bat", ".cmd", ".ps1", ".vbs", ".js", ".jse", ".wsf", ".wsh",
+    };
+
     public static (string FileName, string Arguments) SplitCommand(string command)
     {
         var trimmed = command.Trim();
@@ -118,6 +142,71 @@ public static class SoftwareAppHelpers
         return split < 0
             ? (trimmed, string.Empty)
             : (trimmed[..split], trimmed[(split + 1)..].TrimStart());
+    }
+
+    /// <summary>
+    /// Restricts uninstall executables to msiexec and wusa only (no arbitrary vendor .exe).
+    /// </summary>
+    public static void EnsureAllowedUninstall(string fileName, string arguments)
+    {
+        _ = arguments;
+        if (string.IsNullOrWhiteSpace(fileName))
+            throw new SoftwareActionNotAllowedException("Uninstall executable is empty.");
+
+        var baseName = Path.GetFileName(fileName.Trim().Trim('"'));
+        if (BlockedUninstallFileNames.Contains(baseName))
+            throw new SoftwareActionNotAllowedException($"Uninstall via '{baseName}' is not allowed.");
+
+        var ext = Path.GetExtension(baseName);
+        if (BlockedUninstallExtensions.Contains(ext))
+            throw new SoftwareActionNotAllowedException($"Uninstall script type '{ext}' is not allowed.");
+
+        if (AllowedUninstallFileNames.Contains(baseName))
+        {
+            // Bare msiexec/wusa is OK (resolved via PATH to system binaries).
+            // Absolute paths must live under Windows\System32 (or SysWOW64).
+            if (!Path.IsPathRooted(fileName))
+                return;
+
+            string full;
+            try { full = Path.GetFullPath(fileName.Trim().Trim('"')); }
+            catch (Exception ex)
+            {
+                throw new SoftwareActionNotAllowedException($"Invalid uninstall path: {ex.Message}");
+            }
+
+            var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            var system32 = Path.GetFullPath(Path.Combine(windows, "System32"))
+                .TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            var sysWow = Path.GetFullPath(Path.Combine(windows, "SysWOW64"))
+                .TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            if (full.StartsWith(system32, StringComparison.OrdinalIgnoreCase)
+                || full.StartsWith(sysWow, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            throw new SoftwareActionNotAllowedException(
+                "msiexec/wusa must be invoked as a bare name or from Windows\\System32.");
+        }
+
+        throw new SoftwareActionNotAllowedException(
+            "Only msiexec.exe and wusa.exe uninstallers are allowed. Vendor EXE uninstallers are blocked.");
+    }
+
+    /// <summary>True when the effective uninstall command resolves to msiexec or wusa.</summary>
+    public static bool IsAllowedUninstallCommand(string? command)
+    {
+        if (string.IsNullOrWhiteSpace(command))
+            return false;
+        try
+        {
+            var (fileName, arguments) = SplitCommand(command);
+            EnsureAllowedUninstall(fileName, arguments);
+            return true;
+        }
+        catch (SoftwareActionNotAllowedException)
+        {
+            return false;
+        }
     }
 
     private static string? FindExistingExecutablePath(string command)

@@ -35,7 +35,7 @@ public sealed class SoftwareJobService : ISoftwareJobService
             throw new ArgumentOutOfRangeException(nameof(jobTimeout), "Job timeout must be greater than zero.");
     }
 
-    public SoftwareJob StartUninstallApp(string appId)
+    public SoftwareJob StartUninstallApp(string appId, string actor = "system", string? sourceIp = null)
     {
         ThrowIfActive();
         using var scope = _scopeFactory.CreateScope();
@@ -46,10 +46,10 @@ public sealed class SoftwareJobService : ISoftwareJobService
             throw new SoftwareActionNotAllowedException($"Application '{appId}' cannot be uninstalled.");
 
         var command = CreateAppCommand(app);
-        return StartJob(SoftwareJobType.UninstallApp, app.Id, app.Name, command, "software.app.uninstall");
+        return StartJob(SoftwareJobType.UninstallApp, app.Id, app.Name, command, "software.app.uninstall", actor, sourceIp);
     }
 
-    public SoftwareJob StartUninstallUpdate(string updateId)
+    public SoftwareJob StartUninstallUpdate(string updateId, string actor = "system", string? sourceIp = null)
     {
         ThrowIfActive();
         using var scope = _scopeFactory.CreateScope();
@@ -64,10 +64,12 @@ public sealed class SoftwareJobService : ISoftwareJobService
             update.Id,
             update.Title,
             CreateUpdateCommand(update),
-            "software.update.uninstall");
+            "software.update.uninstall",
+            actor,
+            sourceIp);
     }
 
-    public SoftwareJob StartRollbackUpdate(string updateId)
+    public SoftwareJob StartRollbackUpdate(string updateId, string actor = "system", string? sourceIp = null)
     {
         ThrowIfActive();
         using var scope = _scopeFactory.CreateScope();
@@ -82,7 +84,9 @@ public sealed class SoftwareJobService : ISoftwareJobService
             update.Id,
             update.Title,
             CreateUpdateCommand(update),
-            "software.update.rollback");
+            "software.update.rollback",
+            actor,
+            sourceIp);
     }
 
     public SoftwareJob? GetJob(string jobId)
@@ -106,7 +110,9 @@ public sealed class SoftwareJobService : ISoftwareJobService
         string targetId,
         string targetName,
         SoftwareJobCommand command,
-        string auditAction)
+        string auditAction,
+        string actor,
+        string? sourceIp)
     {
         SoftwareJobState state;
         lock (_gate)
@@ -127,6 +133,8 @@ public sealed class SoftwareJobService : ISoftwareJobService
                 StartedAt = _timeProvider.GetUtcNow().UtcDateTime,
                 Command = command,
                 AuditAction = auditAction,
+                Actor = string.IsNullOrWhiteSpace(actor) ? "system" : actor.Trim(),
+                SourceIp = sourceIp,
             };
             _jobs[state.Id] = state;
         }
@@ -223,13 +231,14 @@ public sealed class SoftwareJobService : ISoftwareJobService
             var audit = scope.ServiceProvider.GetRequiredService<IAuditService>();
             await audit.WriteAsync(new AuditEntryDto
             {
-                Actor = "system",
+                Actor = state.Actor,
                 Action = state.AuditAction,
                 Target = string.IsNullOrWhiteSpace(state.TargetName) ? state.TargetId : state.TargetName,
                 Success = success,
                 Details = string.IsNullOrWhiteSpace(details)
                     ? $"Target id: {state.TargetId}"
                     : $"{details} Target id: {state.TargetId}",
+                SourceIp = state.SourceIp,
             });
         }
         catch (Exception ex)
@@ -263,6 +272,7 @@ public sealed class SoftwareJobService : ISoftwareJobService
             throw new SoftwareActionNotAllowedException($"Application '{app.Id}' does not have an uninstall command.");
 
         var (fileName, arguments) = SoftwareAppHelpers.SplitCommand(app.UninstallString);
+        SoftwareAppHelpers.EnsureAllowedUninstall(fileName, arguments);
         return SoftwareJobCommand.Process(fileName, arguments);
     }
 
@@ -282,7 +292,10 @@ public sealed class SoftwareJobService : ISoftwareJobService
         if (kb.StartsWith("KB", StringComparison.OrdinalIgnoreCase))
             kb = kb[2..];
 
-        return SoftwareJobCommand.Process("wusa.exe", $"/uninstall /kb:{kb} /quiet /norestart");
+        var fileName = "wusa.exe";
+        var arguments = $"/uninstall /kb:{kb} /quiet /norestart";
+        SoftwareAppHelpers.EnsureAllowedUninstall(fileName, arguments);
+        return SoftwareJobCommand.Process(fileName, arguments);
     }
 
     private static bool IsActive(SoftwareJobState state)
@@ -331,6 +344,8 @@ public sealed class SoftwareJobService : ISoftwareJobService
         public DateTime? FinishedAt { get; set; }
         public required SoftwareJobCommand Command { get; init; }
         public required string AuditAction { get; init; }
+        public required string Actor { get; init; }
+        public string? SourceIp { get; init; }
     }
 
     private sealed record SoftwareJobCommand(

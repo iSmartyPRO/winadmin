@@ -4,6 +4,7 @@ using System.Runtime.Versioning;
 using Microsoft.Extensions.Logging;
 using WinAdmin.Core.Abstractions;
 using WinAdmin.Core.Models;
+using WinAdmin.Core.Security;
 
 namespace WinAdmin.Infrastructure.Power;
 
@@ -23,6 +24,13 @@ public sealed class PowerService : IPowerService
 
     private OperationResult Execute(PowerRequest request, bool reboot)
     {
+        var delayError = PowerRequestLimits.ValidateDelay(request.DelaySeconds);
+        if (delayError is not null)
+            return OperationResult.Fail(delayError);
+
+        if (request.Force && request.DelaySeconds < 30)
+            return OperationResult.Fail("Force power actions require DelaySeconds of at least 30.");
+
         try
         {
             EnableShutdownPrivilege();
@@ -32,7 +40,7 @@ public sealed class PowerService : IPowerService
             bool ok = NativeMethods.InitiateSystemShutdownEx(
                 lpMachineName: null,
                 lpMessage: message,
-                dwTimeout: (uint)Math.Max(0, request.DelaySeconds),
+                dwTimeout: (uint)request.DelaySeconds,
                 bForceAppsClosed: request.Force,
                 bRebootAfterShutdown: reboot,
                 dwReason: NativeMethods.SHTDN_REASON_MAJOR_OTHER | NativeMethods.SHTDN_REASON_MINOR_OTHER | NativeMethods.SHTDN_REASON_FLAG_PLANNED);

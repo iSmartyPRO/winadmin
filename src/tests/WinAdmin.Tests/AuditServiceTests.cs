@@ -1,5 +1,6 @@
 ﻿using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using WinAdmin.Core.Models;
 using WinAdmin.Infrastructure.Security;
 using WinAdmin.Infrastructure.Storage;
@@ -19,7 +20,7 @@ public sealed class AuditServiceTests : IDisposable
         var options = new DbContextOptionsBuilder<WinAdminDbContext>().UseSqlite(_connection).Options;
         _db = new WinAdminDbContext(options);
         _db.Database.EnsureCreated();
-        _service = new AuditService(_db);
+        _service = new AuditService(_db, NullLogger<AuditService>.Instance);
     }
 
     [Fact]

@@ -39,13 +39,20 @@ public sealed class ApiKeysController : WinAdminControllerBase
         if (string.IsNullOrWhiteSpace(request.Name))
             return BadRequest(OperationResult.Fail("Provide a key name"));
 
-        var created = await _keys.CreateAsync(request, ct);
-        await _audit.WriteAsync(new AuditEntryDto
+        try
         {
-            Actor = Actor, Action = "apikey.create", Target = created.Key.Id,
-            Success = true, Details = $"scopes: {string.Join(',', created.Key.Scopes)}", SourceIp = SourceIp,
-        }, ct);
-        return StatusCode(StatusCodes.Status201Created, created);
+            var created = await _keys.CreateAsync(request, ct);
+            await _audit.WriteAsync(new AuditEntryDto
+            {
+                Actor = Actor, Action = "apikey.create", Target = created.Key.Id,
+                Success = true, Details = $"scopes: {string.Join(',', created.Key.Scopes)}", SourceIp = SourceIp,
+            }, ct);
+            return StatusCode(StatusCodes.Status201Created, created);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(OperationResult.Fail(ex.Message));
+        }
     }
 
     /// <summary>Revoke a key.</summary>

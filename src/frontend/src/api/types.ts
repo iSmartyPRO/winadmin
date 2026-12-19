@@ -105,6 +105,7 @@ export interface ApiKeyDto {
   lastUsedAt?: string
   isRevoked: boolean
   hint?: string
+  allowedCidrs?: string[]
 }
 
 export interface CreatedApiKey {
@@ -140,6 +141,7 @@ export interface UserDto {
   scopes: string[]
   createdAt: string
   isActive: boolean
+  totpEnabled?: boolean
 }
 
 export interface CreateUserRequest {

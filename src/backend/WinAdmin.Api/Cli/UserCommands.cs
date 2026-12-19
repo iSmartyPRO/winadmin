@@ -1,6 +1,7 @@
 using System.CommandLine;
 using WinAdmin.Core.Abstractions;
 using WinAdmin.Core.Models;
+using WinAdmin.Core.Security;
 
 namespace WinAdmin.Api.Cli;
 
@@ -15,6 +16,9 @@ public static class UserCommands
         userCommand.AddCommand(DeactivateCommand(provider));
         userCommand.AddCommand(ActivateCommand(provider));
         userCommand.AddCommand(DeleteCommand(provider));
+        userCommand.AddCommand(MfaSetupCommand(provider));
+        userCommand.AddCommand(MfaEnableCommand(provider));
+        userCommand.AddCommand(MfaDisableCommand(provider));
     }
 
     private static IUserService GetService(IServiceProvider provider)
@@ -51,14 +55,21 @@ public static class UserCommands
         var cmd = new Command("add", "Create user") { loginOpt, passwordOpt, scopesOpt };
         cmd.SetHandler(async (login, password, scopesRaw) =>
         {
-            var scopes = scopesRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
-            var dto = await GetService(provider).CreateAsync(new CreateUserRequest
+            try
             {
-                Login = login,
-                Password = password,
-                Scopes = scopes,
-            });
-            Console.WriteLine($"Created user: {dto.Login} (scopes: {string.Join(',', dto.Scopes)})");
+                var scopes = scopesRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+                var dto = await GetService(provider).CreateAsync(new CreateUserRequest
+                {
+                    Login = login,
+                    Password = password,
+                    Scopes = scopes,
+                });
+                Console.WriteLine($"Created user: {dto.Login} (scopes: {string.Join(',', dto.Scopes)})");
+            }
+            catch (PasswordTooWeakException ex)
+            {
+                Console.Error.WriteLine(ex.Message);
+            }
         }, loginOpt, passwordOpt, scopesOpt);
         return cmd;
     }
@@ -132,6 +143,54 @@ public static class UserCommands
             if (user is null) { Console.Error.WriteLine($"User '{login}' was not found."); return; }
             await GetService(provider).DeleteAsync(user.Id);
             Console.WriteLine($"User '{login}' deleted.");
+        }, loginArg);
+        return cmd;
+    }
+
+    private static Command MfaSetupCommand(IServiceProvider provider)
+    {
+        var loginArg = new Argument<string>("login", "User login");
+        var cmd = new Command("mfa-setup", "Begin TOTP MFA setup and print shared key") { loginArg };
+        cmd.SetHandler(async (login) =>
+        {
+            var users = await GetService(provider).ListAsync();
+            var user = users.FirstOrDefault(u => u.Login == login);
+            if (user is null) { Console.Error.WriteLine($"User '{login}' was not found."); return; }
+            var setup = await GetService(provider).BeginTotpSetupAsync(user.Id);
+            Console.WriteLine($"Shared key: {setup.SharedKey}");
+            Console.WriteLine($"URI: {setup.AuthenticatorUri}");
+            Console.WriteLine("Then run: WinAdmin.exe user mfa-enable <login> <code>");
+        }, loginArg);
+        return cmd;
+    }
+
+    private static Command MfaEnableCommand(IServiceProvider provider)
+    {
+        var loginArg = new Argument<string>("login", "User login");
+        var codeArg = new Argument<string>("code", "6-digit TOTP code");
+        var cmd = new Command("mfa-enable", "Confirm and enable TOTP MFA") { loginArg, codeArg };
+        cmd.SetHandler(async (login, code) =>
+        {
+            var users = await GetService(provider).ListAsync();
+            var user = users.FirstOrDefault(u => u.Login == login);
+            if (user is null) { Console.Error.WriteLine($"User '{login}' was not found."); return; }
+            bool ok = await GetService(provider).EnableTotpAsync(user.Id, code);
+            Console.WriteLine(ok ? "MFA enabled." : "Invalid code or setup not started.");
+        }, loginArg, codeArg);
+        return cmd;
+    }
+
+    private static Command MfaDisableCommand(IServiceProvider provider)
+    {
+        var loginArg = new Argument<string>("login", "User login");
+        var cmd = new Command("mfa-disable", "Disable TOTP MFA") { loginArg };
+        cmd.SetHandler(async (login) =>
+        {
+            var users = await GetService(provider).ListAsync();
+            var user = users.FirstOrDefault(u => u.Login == login);
+            if (user is null) { Console.Error.WriteLine($"User '{login}' was not found."); return; }
+            await GetService(provider).DisableTotpAsync(user.Id);
+            Console.WriteLine("MFA disabled.");
         }, loginArg);
         return cmd;
     }

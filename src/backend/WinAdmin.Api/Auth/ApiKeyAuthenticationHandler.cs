@@ -3,6 +3,7 @@ using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 using WinAdmin.Core.Abstractions;
+using WinAdmin.Core.Security;
 
 namespace WinAdmin.Api.Auth;
 
@@ -18,7 +19,6 @@ public static class ApiKeyDefaults
 /// <summary>
 /// Authenticates using the <c>X-API-Key</c> header. The key is verified by hash,
 /// and the identity is populated with scope claims for later authorization.
-/// The UI can also pass the key in the "sp_key" cookie for SPA convenience.
 /// </summary>
 public sealed class ApiKeyAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
@@ -44,6 +44,9 @@ public sealed class ApiKeyAuthenticationHandler : AuthenticationHandler<Authenti
         if (principal is null)
             return AuthenticateResult.Fail("Invalid API key");
 
+        if (!IpAllowlist.IsAllowed(principal.AllowedCidrs, Context.Connection.RemoteIpAddress))
+            return AuthenticateResult.Fail("API key is not allowed from this IP address");
+
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, principal.Id),
@@ -60,8 +63,6 @@ public sealed class ApiKeyAuthenticationHandler : AuthenticationHandler<Authenti
     {
         if (Request.Headers.TryGetValue(ApiKeyDefaults.HeaderName, out var header) && header.Count > 0)
             return header[0];
-        if (Request.Cookies.TryGetValue("sp_key", out var cookie))
-            return cookie;
         return null;
     }
 

@@ -149,7 +149,9 @@ public sealed class SoftwareCatalogService : ISoftwareCatalogService
                     SizeBytes = ToSizeBytes(appKey.GetValue("EstimatedSize")),
                     Source = RegistrySource,
                     IsSystem = isSystem,
-                    CanUninstall = !isSystem && SoftwareAppHelpers.CanUninstallRegistry(uninstallString, quietUninstallString),
+                    CanUninstall = !isSystem
+                        && SoftwareAppHelpers.CanUninstallRegistry(uninstallString, quietUninstallString)
+                        && SoftwareAppHelpers.IsAllowedUninstallCommand(effectiveUninstallString),
                     UninstallString = effectiveUninstallString,
                 };
             }

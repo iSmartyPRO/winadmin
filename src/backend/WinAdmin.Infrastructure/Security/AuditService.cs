@@ -1,22 +1,31 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Diagnostics;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using WinAdmin.Core.Abstractions;
 using WinAdmin.Core.Models;
 using WinAdmin.Infrastructure.Storage;
 
 namespace WinAdmin.Infrastructure.Security;
 
-/// <summary>Writes and reads the audit log for management actions.</summary>
+/// <summary>Writes audit to SQLite and mirrors to the Windows Application event log.</summary>
 public sealed class AuditService : IAuditService
 {
+    public const string EventSource = "WinAdmin";
     private readonly WinAdminDbContext _db;
+    private readonly ILogger<AuditService> _logger;
 
-    public AuditService(WinAdminDbContext db) => _db = db;
+    public AuditService(WinAdminDbContext db, ILogger<AuditService> logger)
+    {
+        _db = db;
+        _logger = logger;
+    }
 
     public async Task WriteAsync(AuditEntryDto entry, CancellationToken ct = default)
     {
+        var timestamp = entry.Timestamp == default ? DateTimeOffset.UtcNow : entry.Timestamp;
         _db.AuditEntries.Add(new AuditEntryEntity
         {
-            Timestamp = entry.Timestamp == default ? DateTimeOffset.UtcNow : entry.Timestamp,
+            Timestamp = timestamp,
             Actor = entry.Actor,
             Action = entry.Action,
             Target = entry.Target,
@@ -25,6 +34,7 @@ public sealed class AuditService : IAuditService
             SourceIp = entry.SourceIp,
         });
         await _db.SaveChangesAsync(ct);
+        MirrorToWindowsEventLog(entry, timestamp);
     }
 
     public async Task<IReadOnlyList<AuditEntryDto>> QueryAsync(int limit = 200, string? actor = null, CancellationToken ct = default)
@@ -48,5 +58,38 @@ public sealed class AuditService : IAuditService
             Details = e.Details,
             SourceIp = e.SourceIp,
         }).ToList();
+    }
+
+    private void MirrorToWindowsEventLog(AuditEntryDto entry, DateTimeOffset timestamp)
+    {
+        try
+        {
+            if (!OperatingSystem.IsWindows())
+                return;
+
+            EnsureEventSource();
+            var message =
+                $"[{timestamp:u}] actor={entry.Actor} action={entry.Action} target={entry.Target} " +
+                $"success={entry.Success} ip={entry.SourceIp} details={entry.Details}";
+            var type = entry.Success ? EventLogEntryType.Information : EventLogEntryType.Warning;
+            EventLog.WriteEntry(EventSource, message, type, eventID: entry.Success ? 1000 : 1001);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Failed to mirror audit entry to Windows Event Log");
+        }
+    }
+
+    private static void EnsureEventSource()
+    {
+        try
+        {
+            if (!EventLog.SourceExists(EventSource))
+                EventLog.CreateEventSource(EventSource, "Application");
+        }
+        catch
+        {
+            // Creating a source often requires elevation; WriteEntry may still work if source exists.
+        }
     }
 }

@@ -54,9 +54,9 @@ public interface ISoftwareCatalogService
 
 public interface ISoftwareJobService
 {
-    SoftwareJob StartUninstallApp(string appId);
-    SoftwareJob StartUninstallUpdate(string updateId);
-    SoftwareJob StartRollbackUpdate(string updateId);
+    SoftwareJob StartUninstallApp(string appId, string actor = "system", string? sourceIp = null);
+    SoftwareJob StartUninstallUpdate(string updateId, string actor = "system", string? sourceIp = null);
+    SoftwareJob StartRollbackUpdate(string updateId, string actor = "system", string? sourceIp = null);
     SoftwareJob? GetJob(string jobId);
     SoftwareJob? GetActiveJob();
 }

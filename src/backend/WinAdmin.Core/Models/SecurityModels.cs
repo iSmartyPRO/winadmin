@@ -13,6 +13,9 @@ public sealed record ApiKeyDto
 
     /// <summary>Last 4 key characters, for identification in lists.</summary>
     public string? Hint { get; init; }
+
+    /// <summary>Optional CIDR/IP allowlist (empty = any).</summary>
+    public IReadOnlyList<string> AllowedCidrs { get; init; } = [];
 }
 
 /// <summary>Newly created key; the raw secret is shown once.</summary>
@@ -28,6 +31,7 @@ public sealed record ApiKeyPrincipal
     public required string Id { get; init; }
     public required string Name { get; init; }
     public IReadOnlyList<string> Scopes { get; init; } = [];
+    public string? AllowedCidrs { get; init; }
 }
 
 /// <summary>Request to create a key.</summary>
@@ -36,6 +40,7 @@ public sealed record CreateApiKeyRequest
     public required string Name { get; init; }
     public List<string> Scopes { get; init; } = [];
     public DateTimeOffset? ExpiresAt { get; init; }
+    public List<string>? AllowedCidrs { get; init; }
 }
 
 /// <summary>Audit log entry.</summary>

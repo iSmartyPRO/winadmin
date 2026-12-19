@@ -10,38 +10,38 @@ import type {
   InstalledApp, InstalledUpdate, SoftwareJob,
 } from './types'
 
-// JWT storage (sessionStorage clears when the tab closes)
-const TOKEN_KEY = 'wa_token'
-export const getStoredToken = () => sessionStorage.getItem(TOKEN_KEY) ?? ''
-export const setStoredToken = (token: string) => sessionStorage.setItem(TOKEN_KEY, token)
-export const clearStoredToken = () => sessionStorage.removeItem(TOKEN_KEY)
+/** Access token kept in memory only (not sessionStorage/localStorage). */
+let memoryAccessToken = ''
 
-// ── API Key storage (legacy) ──
-const KEY_STORAGE = 'sp_api_key'
-export const getStoredKey = () => localStorage.getItem(KEY_STORAGE) ?? ''
-export const setStoredKey = (key: string) => localStorage.setItem(KEY_STORAGE, key)
-export const clearStoredKey = () => localStorage.removeItem(KEY_STORAGE)
+export const getStoredToken = () => memoryAccessToken
+export const setStoredToken = (token: string) => { memoryAccessToken = token }
+export const clearStoredToken = () => { memoryAccessToken = '' }
+
+// Clear legacy storage from older builds.
+try {
+  sessionStorage.removeItem('wa_token')
+  localStorage.removeItem('sp_api_key')
+} catch {
+  /* ignore */
+}
+
+const CONFIRM_HEADER = 'X-WinAdmin-Confirm'
+const confirmHeaders = () => ({ [CONFIRM_HEADER]: 'yes' })
 
 export const http = axios.create({ baseURL: '/api/v1' })
 
-// Request interceptor adds JWT or API key credentials.
 http.interceptors.request.use((config) => {
   const token = getStoredToken()
   if (token) {
     config.headers['Authorization'] = `Bearer ${token}`
-  } else {
-    const key = getStoredKey()
-    if (key) config.headers['X-API-Key'] = key
   }
   return config
 })
 
-// Prevent multiple refresh requests from running at the same time.
 let refreshPromise: Promise<string | null> | null = null
 
 export const authEvents = new EventTarget()
 
-// Response interceptor tries refresh on 401 responses.
 http.interceptors.response.use(
   (r) => r,
   async (error) => {
@@ -71,7 +71,6 @@ http.interceptors.response.use(
   },
 )
 
-// API endpoints
 export const api = {
   system: () => http.get<SystemInfo>('/system').then((r) => r.data),
   metrics: () => http.get<SystemMetrics>('/system/metrics').then((r) => r.data),
@@ -88,14 +87,16 @@ export const api = {
   controlPrinter: (name: string, action: 'pause' | 'resume' | 'purge') =>
     http.post<OperationResult>(`/printers/${encodeURIComponent(name)}/${action}`).then((r) => r.data),
 
-  reboot: (req: PowerRequest) => http.post<OperationResult>('/power/reboot', req).then((r) => r.data),
-  shutdown: (req: PowerRequest) => http.post<OperationResult>('/power/shutdown', req).then((r) => r.data),
+  reboot: (req: PowerRequest) =>
+    http.post<OperationResult>('/power/reboot', req, { headers: confirmHeaders() }).then((r) => r.data),
+  shutdown: (req: PowerRequest) =>
+    http.post<OperationResult>('/power/shutdown', req, { headers: confirmHeaders() }).then((r) => r.data),
   cancelPower: () => http.post<OperationResult>('/power/cancel').then((r) => r.data),
 
   apiKeys: () => http.get<ApiKeyDto[]>('/apikeys').then((r) => r.data),
   availableScopes: () => http.get<string[]>('/apikeys/scopes').then((r) => r.data),
-  createKey: (name: string, scopes: string[], expiresAt?: string) =>
-    http.post<CreatedApiKey>('/apikeys', { name, scopes, expiresAt }).then((r) => r.data),
+  createKey: (name: string, scopes: string[], expiresAt?: string, allowedCidrs?: string[]) =>
+    http.post<CreatedApiKey>('/apikeys', { name, scopes, expiresAt, allowedCidrs }).then((r) => r.data),
   revokeKey: (id: string) => http.delete<OperationResult>(`/apikeys/${id}`).then((r) => r.data),
 
   audit: (limit = 300) => http.get<AuditEntryDto[]>('/audit', { params: { limit } }).then((r) => r.data),
@@ -109,6 +110,10 @@ export const api = {
   setUserActive: (id: string, isActive: boolean) =>
     http.put(`/users/${id}/active`, { isActive }),
   deleteUser: (id: string) => http.delete(`/users/${id}`),
+  beginUserMfaSetup: (id: string) =>
+    http.post<{ sharedKey: string; authenticatorUri: string }>(`/users/${id}/mfa/setup`).then((r) => r.data),
+  enableUserMfa: (id: string, code: string) => http.post(`/users/${id}/mfa/enable`, { code }),
+  disableUserMfa: (id: string) => http.post(`/users/${id}/mfa/disable`),
 
   eventLogs: {
     logNames: () => http.get<string[]>('/eventlogs/lognames').then((r) => r.data),
@@ -127,17 +132,28 @@ export const api = {
   software: {
     applications: () => http.get<InstalledApp[]>('/software/applications').then((r) => r.data),
     uninstallApp: (id: string) =>
-      http.post<SoftwareJob>(`/software/applications/${encodeURIComponent(id)}/uninstall`).then((r) => r.data),
+      http.post<SoftwareJob>(
+        `/software/applications/${encodeURIComponent(id)}/uninstall`,
+        null,
+        { headers: confirmHeaders() },
+      ).then((r) => r.data),
     updates: () => http.get<InstalledUpdate[]>('/software/updates').then((r) => r.data),
     uninstallUpdate: (id: string) =>
-      http.post<SoftwareJob>(`/software/updates/${encodeURIComponent(id)}/uninstall`).then((r) => r.data),
+      http.post<SoftwareJob>(
+        `/software/updates/${encodeURIComponent(id)}/uninstall`,
+        null,
+        { headers: confirmHeaders() },
+      ).then((r) => r.data),
     rollbackUpdate: (id: string) =>
-      http.post<SoftwareJob>(`/software/updates/${encodeURIComponent(id)}/rollback`).then((r) => r.data),
+      http.post<SoftwareJob>(
+        `/software/updates/${encodeURIComponent(id)}/rollback`,
+        null,
+        { headers: confirmHeaders() },
+      ).then((r) => r.data),
     getJob: (jobId: string) => http.get<SoftwareJob>(`/software/jobs/${jobId}`).then((r) => r.data),
     getActiveJob: () =>
       http.get<SoftwareJob>('/software/jobs/active').then((r) => (r.status === 204 ? null : r.data)),
   },
 }
 
-// Re-export MeResponse, TokenResponse for consumers
 export type { MeResponse, TokenResponse }

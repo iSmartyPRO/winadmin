@@ -3,7 +3,7 @@
 /// <summary>Restart or shutdown request.</summary>
 public sealed record PowerRequest
 {
-    /// <summary>Delay before the action, in seconds (default 30).</summary>
+    /// <summary>Delay before the action, in seconds (default 30; allowed range 15–600).</summary>
     public int DelaySeconds { get; init; } = 30;
 
     /// <summary>Comment shown to users (for audit).</summary>

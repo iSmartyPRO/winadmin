@@ -3,21 +3,19 @@ using WinAdmin.Core.Security;
 
 namespace WinAdmin.Api.Auth;
 
-/// <summary>Requirement for a specific scope (or the "admin" scope).</summary>
+/// <summary>Requirement for a specific scope.</summary>
 public sealed class ScopeRequirement : IAuthorizationRequirement
 {
     public string Scope { get; }
     public ScopeRequirement(string scope) => Scope = scope;
 }
 
-/// <summary>Verifies that the key has the required scope; "admin" is accepted everywhere.</summary>
+/// <summary>Requires the exact scope claim. The admin scope no longer bypasses others.</summary>
 public sealed class ScopeAuthorizationHandler : AuthorizationHandler<ScopeRequirement>
 {
     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, ScopeRequirement requirement)
     {
-        bool hasScope = context.User.HasClaim(ApiKeyDefaults.ScopeClaimType, requirement.Scope)
-                        || context.User.HasClaim(ApiKeyDefaults.ScopeClaimType, Scopes.Admin);
-        if (hasScope)
+        if (context.User.HasClaim(ApiKeyDefaults.ScopeClaimType, requirement.Scope))
             context.Succeed(requirement);
         return Task.CompletedTask;
     }

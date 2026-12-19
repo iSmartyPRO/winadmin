@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
-import { api, getStoredToken } from './api/client'
+import { Spin } from 'antd'
+import { api, getStoredToken, setStoredToken, clearStoredToken } from './api/client'
+import { authApi } from './api/authApi'
 import LoginForm from './auth/LoginForm'
 import { AuthProvider } from './auth/AuthProvider'
 import AppLayout from './components/AppLayout'
@@ -20,8 +22,32 @@ import Applications from './pages/Applications'
 import Updates from './pages/Updates'
 
 export default function App() {
-  const [authed, setAuthed] = useState(() => Boolean(getStoredToken()))
+  const [authed, setAuthed] = useState(false)
+  const [booting, setBooting] = useState(true)
   const [machine, setMachine] = useState<string>()
+
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        if (!getStoredToken()) {
+          const resp = await authApi.refresh()
+          if (cancelled) return
+          if (resp?.accessToken) {
+            setStoredToken(resp.accessToken)
+            setAuthed(true)
+          }
+        } else if (!cancelled) {
+          setAuthed(true)
+        }
+      } catch {
+        clearStoredToken()
+      } finally {
+        if (!cancelled) setBooting(false)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [])
 
   useEffect(() => {
     if (!authed) return
@@ -31,6 +57,14 @@ export default function App() {
   const handleLogout = () => {
     setAuthed(false)
     setMachine(undefined)
+  }
+
+  if (booting) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
+        <Spin size="large" />
+      </div>
+    )
   }
 
   if (!authed) return <LoginForm onAuthed={() => setAuthed(true)} />

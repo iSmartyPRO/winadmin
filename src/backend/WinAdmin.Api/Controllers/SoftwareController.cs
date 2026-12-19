@@ -27,7 +27,7 @@ public sealed class SoftwareController : WinAdminControllerBase
     [Authorize(Policy = "scope:" + Scopes.SoftwareManage)]
     [ProducesResponseType(typeof(SoftwareJob), StatusCodes.Status202Accepted)]
     public IActionResult UninstallApplication(string id)
-        => StartJob(() => _jobs.StartUninstallApp(Uri.UnescapeDataString(id)));
+        => StartJob(() => _jobs.StartUninstallApp(Uri.UnescapeDataString(id), Actor, SourceIp));
 
     [HttpGet("updates")]
     [Authorize(Policy = "scope:" + Scopes.SoftwareRead)]
@@ -39,13 +39,13 @@ public sealed class SoftwareController : WinAdminControllerBase
     [Authorize(Policy = "scope:" + Scopes.SoftwareManage)]
     [ProducesResponseType(typeof(SoftwareJob), StatusCodes.Status202Accepted)]
     public IActionResult UninstallUpdate(string id)
-        => StartJob(() => _jobs.StartUninstallUpdate(Uri.UnescapeDataString(id)));
+        => StartJob(() => _jobs.StartUninstallUpdate(Uri.UnescapeDataString(id), Actor, SourceIp));
 
     [HttpPost("updates/{id}/rollback")]
     [Authorize(Policy = "scope:" + Scopes.SoftwareManage)]
     [ProducesResponseType(typeof(SoftwareJob), StatusCodes.Status202Accepted)]
     public IActionResult RollbackUpdate(string id)
-        => StartJob(() => _jobs.StartRollbackUpdate(Uri.UnescapeDataString(id)));
+        => StartJob(() => _jobs.StartRollbackUpdate(Uri.UnescapeDataString(id), Actor, SourceIp));
 
     [HttpGet("jobs/active")]
     [Authorize(Policy = "scope:" + Scopes.SoftwareManage)]
@@ -68,6 +68,9 @@ public sealed class SoftwareController : WinAdminControllerBase
 
     private IActionResult StartJob(Func<SoftwareJob> start)
     {
+        if (!DangerousOperationConfirm.IsConfirmed(Request.Headers[DangerousOperationConfirm.HeaderName]))
+            return BadRequest(new { message = $"Header {DangerousOperationConfirm.HeaderName}: {DangerousOperationConfirm.ExpectedValue} is required." });
+
         try
         {
             var job = start();

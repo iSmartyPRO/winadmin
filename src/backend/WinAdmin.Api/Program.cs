@@ -47,16 +47,25 @@ string? bootstrapKey = builder.Configuration["WinAdmin:BootstrapKey"];
 var corsOrigins = builder.Configuration.GetSection("WinAdmin:CorsOrigins").Get<string[]>() ?? [];
 
 var jwtOptions = builder.Configuration.GetSection("WinAdmin:Jwt").Get<JwtOptions>() ?? new JwtOptions();
+var securityOptions = builder.Configuration.GetSection("WinAdmin:Security").Get<SecurityOptions>() ?? new SecurityOptions();
 if (string.IsNullOrWhiteSpace(jwtOptions.Secret))
 {
-    var bytes = new byte[32];
-    System.Security.Cryptography.RandomNumberGenerator.Fill(bytes);
-    jwtOptions.Secret = Convert.ToBase64String(bytes);
-    Console.WriteLine("════════════════════════════════════════════════════");
-    Console.WriteLine("JWT Secret is not configured; using a temporary key.");
-    Console.WriteLine("All sessions will be reset after restart.");
-    Console.WriteLine($"Set the environment variable: WinAdmin__Jwt__Secret={jwtOptions.Secret}");
-    Console.WriteLine("════════════════════════════════════════════════════");
+    if (builder.Environment.IsDevelopment())
+    {
+        var bytes = new byte[32];
+        System.Security.Cryptography.RandomNumberGenerator.Fill(bytes);
+        jwtOptions.Secret = Convert.ToBase64String(bytes);
+        Console.WriteLine("════════════════════════════════════════════════════");
+        Console.WriteLine("JWT Secret is not configured; using a temporary Development key.");
+        Console.WriteLine("All sessions will be reset after restart.");
+        Console.WriteLine("Set WinAdmin__Jwt__Secret for a stable secret (do not log the value).");
+        Console.WriteLine("════════════════════════════════════════════════════");
+    }
+    else
+    {
+        throw new InvalidOperationException(
+            "WinAdmin:Jwt:Secret (or WinAdmin__Jwt__Secret) must be configured in non-Development environments.");
+    }
 }
 
 // ── Services ────────────────────────────────────────────────────
@@ -65,7 +74,7 @@ builder.Services.AddControllers()
     {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
-builder.Services.AddWinAdminInfrastructure(connectionString, jwtOptions);
+builder.Services.AddWinAdminInfrastructure(connectionString, jwtOptions, securityOptions);
 
 builder.Services
     .AddAuthentication(options =>
@@ -113,11 +122,10 @@ foreach (var scope in Scopes.All)
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    // Partition by client IP only (prevents multi-API-key rate-limit bypass).
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
     {
-        string partition = ctx.Request.Headers[ApiKeyDefaults.HeaderName].FirstOrDefault()
-            ?? ctx.Connection.RemoteIpAddress?.ToString()
-            ?? "anonymous";
+        string partition = ctx.Connection.RemoteIpAddress?.ToString() ?? "anonymous";
         return RateLimitPartition.GetFixedWindowLimiter(partition, _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = 120,
@@ -125,6 +133,15 @@ builder.Services.AddRateLimiter(options =>
             QueueLimit = 0,
         });
     });
+    options.AddPolicy("auth", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+            }));
 });
 
 if (corsOrigins.Length > 0)
@@ -170,24 +187,52 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<WinAdminDbContext>();
+    if (OperatingSystem.IsWindows() && !string.IsNullOrWhiteSpace(dbPath))
+        WinAdmin.Infrastructure.Security.SqliteAclHardener.RestrictToAdminsAndSystem(dbPath, app.Logger);
     db.Database.Migrate();
 
     var apiKeys = scope.ServiceProvider.GetRequiredService<IApiKeyService>();
-    var raw = await apiKeys.EnsureBootstrapAsync(bootstrapKey);
-    if (raw is not null)
+    var bootstrapStatus = await apiKeys.EnsureBootstrapAsync(bootstrapKey);
+    string leftoverBootstrapFile = Path.Combine(AppContext.BaseDirectory, "bootstrap-key.txt");
+    if (File.Exists(leftoverBootstrapFile))
     {
-        string file = Path.Combine(AppContext.BaseDirectory, "bootstrap-key.txt");
-        await File.WriteAllTextAsync(file, raw);
-        app.Logger.LogWarning("Created bootstrap admin API key: {Key}", raw);
-        app.Logger.LogWarning("Saved to {File}. Delete the file after copying it.", file);
+        try
+        {
+            File.Delete(leftoverBootstrapFile);
+            app.Logger.LogWarning("Deleted leftover plaintext bootstrap-key.txt from {File}", leftoverBootstrapFile);
+        }
+        catch (Exception ex)
+        {
+            app.Logger.LogError(ex, "Failed to delete leftover bootstrap-key.txt at {File}", leftoverBootstrapFile);
+        }
+    }
+
+    switch (bootstrapStatus)
+    {
+        case BootstrapStatus.CreatedFromPreset:
+            app.Logger.LogWarning(
+                "Bootstrap admin API key was created from WinAdmin:BootstrapKey. Revoke it after creating production keys.");
+            break;
+        case BootstrapStatus.RequiresManualSetup:
+            app.Logger.LogWarning("════════════════════════════════════════════════════");
+            app.Logger.LogWarning("No API keys configured. Create an operator with explicit scopes:");
+            app.Logger.LogWarning(
+                "WinAdmin.exe user add --login admin --password <Password1!> --scopes {0}",
+                string.Join(',', Scopes.All));
+            app.Logger.LogWarning("Or set WinAdmin:BootstrapKey once to seed an admin API key (not logged).");
+            app.Logger.LogWarning("════════════════════════════════════════════════════");
+            break;
     }
 
     var users = scope.ServiceProvider.GetRequiredService<IUserService>();
     if (!await users.AnyAsync())
     {
         app.Logger.LogWarning("════════════════════════════════════════════════════");
-        app.Logger.LogWarning("No users have been created. Create the first user:");
-        app.Logger.LogWarning("WinAdmin.exe user add --login admin --password <password> --scopes admin");
+            app.Logger.LogWarning("No users have been created. Create an operator with explicit scopes:");
+            app.Logger.LogWarning(
+                "WinAdmin.exe user add --login admin --password <Password1!> --scopes {0}",
+                string.Join(',', Scopes.All));
+            app.Logger.LogWarning("Note: scope 'admin' alone does not grant operational permissions.");
         app.Logger.LogWarning("════════════════════════════════════════════════════");
     }
 }
@@ -196,8 +241,13 @@ using (var scope = app.Services.CreateScope())
 if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 
-app.UseSwagger();
-app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "WinAdmin API v1"));
+app.UseMiddleware<WinAdmin.Api.Middleware.SecurityHeadersMiddleware>();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "WinAdmin API v1"));
+}
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
@@ -210,7 +260,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapGet("/health", () => Results.Ok(new { status = "ok", machine = Environment.MachineName, time = DateTimeOffset.UtcNow }))
+app.MapGet("/health", () => Results.Ok(new { status = "ok", time = DateTimeOffset.UtcNow }))
     .AllowAnonymous();
 
 app.MapFallbackToFile("index.html");

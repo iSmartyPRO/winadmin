@@ -30,6 +30,7 @@ public sealed class ApiKeyService : IApiKeyService
     public async Task<CreatedApiKey> CreateAsync(CreateApiKeyRequest request, CancellationToken ct = default)
     {
         var scopes = NormalizeScopes(request.Scopes);
+        var allowed = IpAllowlist.Normalize(request.AllowedCidrs);
         string raw = GenerateKey();
         var entity = new ApiKeyEntity
         {
@@ -38,6 +39,7 @@ public sealed class ApiKeyService : IApiKeyService
             Hint = raw[^4..],
             Scopes = string.Join(',', scopes),
             ExpiresAt = request.ExpiresAt,
+            AllowedCidrs = allowed,
         };
         _db.ApiKeys.Add(entity);
         await _db.SaveChangesAsync(ct);
@@ -72,15 +74,19 @@ public sealed class ApiKeyService : IApiKeyService
             Id = entity.Id,
             Name = entity.Name,
             Scopes = SplitScopes(entity.Scopes),
+            AllowedCidrs = entity.AllowedCidrs,
         };
     }
 
-    public async Task<string?> EnsureBootstrapAsync(string? presetKey, CancellationToken ct = default)
+    public async Task<BootstrapStatus> EnsureBootstrapAsync(string? presetKey, CancellationToken ct = default)
     {
         if (await _db.ApiKeys.AnyAsync(ct))
-            return null;
+            return BootstrapStatus.AlreadyConfigured;
 
-        string raw = string.IsNullOrWhiteSpace(presetKey) ? GenerateKey() : presetKey.Trim();
+        if (string.IsNullOrWhiteSpace(presetKey))
+            return BootstrapStatus.RequiresManualSetup;
+
+        string raw = presetKey.Trim();
         var entity = new ApiKeyEntity
         {
             Name = "bootstrap-admin",
@@ -90,11 +96,12 @@ public sealed class ApiKeyService : IApiKeyService
         };
         _db.ApiKeys.Add(entity);
         await _db.SaveChangesAsync(ct);
-        _logger.LogWarning("Created bootstrap admin key '{Name}'. Save it and create production keys.", entity.Name);
-        return raw;
+        _logger.LogWarning(
+            "Created bootstrap admin API key '{Name}' from configured preset. Rotate or revoke after creating production keys.",
+            entity.Name);
+        return BootstrapStatus.CreatedFromPreset;
     }
 
-    // ── helpers ──────────────────────────────────────────────────
     private static string GenerateKey()
     {
         Span<byte> bytes = stackalloc byte[32];
@@ -123,6 +130,11 @@ public sealed class ApiKeyService : IApiKeyService
     private static IReadOnlyList<string> SplitScopes(string scopes)
         => scopes.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
+    private static IReadOnlyList<string> SplitCidrs(string? cidrs)
+        => string.IsNullOrWhiteSpace(cidrs)
+            ? []
+            : cidrs.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
     private static ApiKeyDto ToDto(ApiKeyEntity e) => new()
     {
         Id = e.Id,
@@ -133,5 +145,6 @@ public sealed class ApiKeyService : IApiKeyService
         LastUsedAt = e.LastUsedAt,
         IsRevoked = e.IsRevoked,
         Hint = e.Hint,
+        AllowedCidrs = SplitCidrs(e.AllowedCidrs),
     };
 }

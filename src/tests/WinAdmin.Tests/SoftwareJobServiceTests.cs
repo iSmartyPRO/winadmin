@@ -109,12 +109,12 @@ public sealed class SoftwareJobServiceTests
             Name = "App1",
             Source = "Registry",
             CanUninstall = true,
-            UninstallString = "cmd.exe /c exit 0",
+            UninstallString = "msiexec.exe /x {00000000-0000-0000-0000-000000000000} /qn",
         });
         runner.ExitCode = 0;
         runner.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        var job = svc.StartUninstallApp("reg:App1");
+        var job = svc.StartUninstallApp("reg:App1", actor: "alice", sourceIp: "10.0.0.1");
 
         Assert.Empty(audit.Entries);
         runner.Gate.SetResult();
@@ -122,9 +122,26 @@ public sealed class SoftwareJobServiceTests
         Assert.Equal(100, done.ProgressPercent);
         Assert.Contains(audit.Entries, e =>
             e.Action == "software.app.uninstall" &&
+            e.Actor == "alice" &&
+            e.SourceIp == "10.0.0.1" &&
             e.Target == "App1" &&
             e.Details?.Contains("reg:App1", StringComparison.OrdinalIgnoreCase) == true &&
             e.Success);
+    }
+
+    [Fact]
+    public void StartUninstallApp_RejectsCmdUninstall()
+    {
+        var (svc, catalog, _, _, _) = Create();
+        catalog.Apps.Add(new InstalledApp
+        {
+            Id = "reg:Bad",
+            Name = "Bad",
+            Source = "Registry",
+            CanUninstall = true,
+            UninstallString = "cmd.exe /c del C:\\Windows\\System32\\important.dll",
+        });
+        Assert.Throws<SoftwareActionNotAllowedException>(() => svc.StartUninstallApp("reg:Bad"));
     }
 
     [Fact]
@@ -137,7 +154,7 @@ public sealed class SoftwareJobServiceTests
             Name = "App1",
             Source = "Registry",
             CanUninstall = true,
-            UninstallString = "cmd.exe /c exit 0",
+            UninstallString = "msiexec.exe /x {00000000-0000-0000-0000-000000000000} /qn",
         });
         runner.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         audit.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -164,7 +181,7 @@ public sealed class SoftwareJobServiceTests
             Name = "App1",
             Source = "Registry",
             CanUninstall = true,
-            UninstallString = "cmd.exe /c exit 0",
+            UninstallString = "msiexec.exe /x {00000000-0000-0000-0000-000000000000} /qn",
         });
         runner.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -194,7 +211,7 @@ public sealed class SoftwareJobServiceTests
             Name = "App1",
             Source = "Registry",
             CanUninstall = true,
-            UninstallString = "cmd.exe /c exit 0",
+            UninstallString = "msiexec.exe /x {00000000-0000-0000-0000-000000000000} /qn",
         });
         runner.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -215,7 +232,7 @@ public sealed class SoftwareJobServiceTests
             Name = "App1",
             Source = "Registry",
             CanUninstall = true,
-            UninstallString = "cmd.exe /c exit 0",
+            UninstallString = "msiexec.exe /x {00000000-0000-0000-0000-000000000000} /qn",
         });
         runner.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -259,7 +276,7 @@ public sealed class SoftwareJobServiceTests
             Name = "App1",
             Source = "Registry",
             CanUninstall = true,
-            UninstallString = "cmd.exe /c exit 0",
+            UninstallString = "msiexec.exe /x {00000000-0000-0000-0000-000000000000} /qn",
         });
         runner.ExitCode = 3010;
 
@@ -336,7 +353,7 @@ public sealed class SoftwareJobServiceTests
             Name = "App1",
             Source = "Registry",
             CanUninstall = true,
-            UninstallString = "cmd.exe /c exit 0",
+            UninstallString = "msiexec.exe /x {00000000-0000-0000-0000-000000000000} /qn",
         });
         var job = svc.StartUninstallApp("reg:App1");
         await WaitFor(svc, job.Id, SoftwareJobStatus.Succeeded);
